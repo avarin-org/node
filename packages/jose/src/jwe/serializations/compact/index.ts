@@ -31,7 +31,7 @@ interface CompactJsonWebEncryptionMethods {
    * Serializes the provided JSON Web Encryption Parameters into a Compact Token.
    *
    * @param plaintext JSON Web Encryption Plaintext.
-   * @param protectedHeaderParameters JSON Web Encryption Protected Header Parameters.
+   * @param header JSON Web Encryption Protected Header Parameters.
    * @param options Compact JSON Web Encryption serialize options.
    * @returns Compact JSON Web Encryption Token.
    * @throws {InvalidJoseHeaderError} The provided JSON Web Encryption Protected Header Parameters is invalid.

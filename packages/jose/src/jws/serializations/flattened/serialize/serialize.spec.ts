@@ -7,8 +7,11 @@ import { InvalidJsonWebSignatureError } from "../../../../errors/invalid-jsonweb
 import type { OctetSequenceJsonWebKeyParameters } from "../../../../jwa/jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { JsonWebSignatureHeaderParameters } from "../../../header/jsonwebsignature.header.parameters.ts";
+import { JsonWebSignatureHeader } from "../../../header/jsonwebsignature.header.ts";
 import type { FlattenedJsonWebSignatureToken } from "../flattened.jsonwebsignature.token.ts";
 import { serialize } from "./serialize.ts";
+
+class CustomJsonWebSignatureHeader extends JsonWebSignatureHeader {}
 
 const invalidPayloads: any[] = [
   undefined,
@@ -101,6 +104,22 @@ const invalidDetacheds: any[] = [
   () => 1,
   {},
   [],
+];
+
+const invalidHeaderConstructors: any[] = [
+  undefined,
+  null,
+  true,
+  1,
+  1.2,
+  1n,
+  Symbol("a"),
+  Buffer.alloc(1),
+  () => 1,
+  {},
+  [],
+  Buffer,
+  JsonWebSignatureHeader,
 ];
 
 describe("serialize()", () => {
@@ -267,6 +286,11 @@ describe("serialize()", () => {
     ).rejects.toThrow(error);
   });
 
+  it("should throw when the provided JOSE Header Parameters is invalid.", async () => {
+    const error = new InvalidJoseHeaderError("The provided JSON Web Signature Header Parameters is invalid.");
+    await expect(serialize(payloadWithoutDot, { protectedHeader: { alg: "A128KW" as any } })).rejects.toThrow(error);
+  });
+
   it.each(invalidSerializeOptions)(
     "should throw when the provided Flattened JSON Web Signature Serialize Options is invalid.",
     async (options) => {
@@ -306,6 +330,19 @@ describe("serialize()", () => {
     },
   );
 
+  it.each(invalidHeaderConstructors)(
+    'should throw when the provided Flattened JSON Web Signature Serialize Option "HeaderConstructor" is invalid.',
+    async (HeaderConstructor) => {
+      const error = new TypeError(
+        'The provided Flattened JSON Web Signature Serialize Option "HeaderConstructor" is invalid.',
+      );
+
+      await expect(
+        serialize(payloadWithoutDot, { protectedHeader: encodedProtectedHeader }, { HeaderConstructor }),
+      ).rejects.toThrow(error);
+    },
+  );
+
   it("should throw when serializing an Attached Unencoded Payload with a dot in its contents.", async () => {
     const error = new InvalidJsonWebSignatureError("The provided Unencoded Payload cannot be serialized.");
 
@@ -318,7 +355,11 @@ describe("serialize()", () => {
 
   it("should serialize a Flattened JSON Web Signature Protected Attached Unencoded Token without a dot.", async () => {
     await expect(
-      serialize(payloadWithoutDot, { protectedHeader: unencodedProtectedHeader }, { jsonWebKey }),
+      serialize(
+        payloadWithoutDot,
+        { protectedHeader: unencodedProtectedHeader },
+        { HeaderConstructor: CustomJsonWebSignatureHeader, jsonWebKey },
+      ),
     ).resolves.toStrictEqual(unencodedProtectedAttachedTokenWithoutDot);
   });
 

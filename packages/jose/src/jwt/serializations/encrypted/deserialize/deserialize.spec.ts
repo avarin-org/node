@@ -93,7 +93,11 @@ describe("deserialize()", () => {
   it.each(invalidClaimsConstructors)(
     'should throw when the provided Encrypted JSON Web Token Deserialize Option "ClaimsConstructor" is invalid.',
     async (ClaimsConstructor) => {
-      const error = new InvalidJsonWebTokenError("The provided JSON Web Token is invalid.");
+      const cause = new TypeError(
+        'The provided Encrypted JSON Web Token Deserialize Option "ClaimsConstructor" is invalid.',
+      );
+
+      const error = new InvalidJsonWebTokenError("The provided JSON Web Token is invalid.", { cause });
 
       await expect(deserialize(token, { ClaimsConstructor, jsonWebKey })).rejects.toThrow(error);
 
@@ -138,7 +142,7 @@ describe("deserialize()", () => {
     expect(jwtClaimsParseSpy).toHaveBeenCalledExactlyOnceWith(CustomJsonWebTokenClaims, JSON.stringify(claims));
   });
 
-  it("should return the deserialized Encrypted JSON Web Token with a custom JSON Web Signature Header Constructor.", async () => {
+  it("should return the deserialized Encrypted JSON Web Token with a custom JSON Web Encryption Header Constructor.", async () => {
     await expect(
       deserialize(token, { HeaderConstructor: CustomJsonWebEncryptionHeader, jsonWebKey }),
     ).resolves.toStrictEqual<EncryptedJsonWebToken>({
@@ -154,7 +158,7 @@ describe("deserialize()", () => {
     expect(jwtClaimsParseSpy).toHaveBeenCalledExactlyOnceWith(JsonWebTokenClaims, JSON.stringify(claims));
   });
 
-  it("should return the deserialized Encrypted JSON Web Token with a custom JSON Web Token Claims Constructor and a custom JSON Web Signature Header Constructor.", async () => {
+  it("should return the deserialized Encrypted JSON Web Token with a custom JSON Web Token Claims Constructor and a custom JSON Web Encryption Header Constructor.", async () => {
     await expect(
       deserialize(token, {
         ClaimsConstructor: CustomJsonWebTokenClaims,

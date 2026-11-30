@@ -26,15 +26,11 @@ interface SignedJsonWebTokenMethods {
   /**
    * Serializes the provided JSON Web Token Parameters into a Signed Token.
    *
-   * @param claimsParameters JSON Web Token Claims.
-   * @param protectedHeaderParameters JSON Web Signature Protected Header Parameters.
+   * @param claims JSON Web Token Claims Parameters.
+   * @param header JSON Web Signature Protected Header Parameters.
    * @param options Signed JSON Web Token serialize options.
    * @returns Signed JSON Web Token.
-   * @throws {InvalidJoseHeaderError} The provided JSON Web Signature Protected Header Parameters is invalid.
-   * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to serialize the Signed JSON Web Token.
-   * @throws {InvalidJsonWebTokenClaimsError} The provied JSON Web Token Claims Parameters is invalid.
    * @throws {InvalidJsonWebTokenError} Failed to serialize the Signed JSON Web Token.
-   * @throws {TypeError} One of the provided arguments is invalid.
    */
   readonly serialize: typeof serialize;
 }

@@ -6,7 +6,10 @@ import { InvalidJsonWebSignatureError } from "../../../../errors/invalid-jsonweb
 import type { OctetSequenceJsonWebKeyParameters } from "../../../../jwa/jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { JsonWebSignatureHeaderParameters } from "../../../header/jsonwebsignature.header.parameters.ts";
+import { JsonWebSignatureHeader } from "../../../header/jsonwebsignature.header.ts";
 import { serialize } from "./serialize.ts";
+
+class CustomJsonWebSignatureHeader extends JsonWebSignatureHeader {}
 
 const invalidPayloads: any[] = [
   undefined,
@@ -37,6 +40,7 @@ const invalidProtectedHeaders: any[] = [
   Buffer.alloc(1),
   () => 1,
   [],
+  {},
 ];
 
 const invalidSerializeOptions: any[] = [null, true, 1, 1.2, 1n, "a", Symbol("a"), Buffer, Buffer.alloc(1), () => 1, []];
@@ -70,6 +74,22 @@ const invalidDetacheds: any[] = [
   () => 1,
   {},
   [],
+];
+
+const invalidHeaderConstructors: any[] = [
+  undefined,
+  null,
+  true,
+  1,
+  1.2,
+  1n,
+  Symbol("a"),
+  Buffer.alloc(1),
+  () => 1,
+  {},
+  [],
+  Buffer,
+  JsonWebSignatureHeader,
 ];
 
 describe("serialize()", () => {
@@ -141,6 +161,17 @@ describe("serialize()", () => {
     },
   );
 
+  it.each(invalidHeaderConstructors)(
+    'should throw when the provided Compact JSON Web Signature Serialize Option "HeaderConstructor" is invalid.',
+    async (HeaderConstructor) => {
+      const error = new TypeError(
+        'The provided Compact JSON Web Signature Serialize Option "HeaderConstructor" is invalid.',
+      );
+
+      await expect(serialize(payloadWithoutDot, encodedProtectedHeader, { HeaderConstructor })).rejects.toThrow(error);
+    },
+  );
+
   it("should throw when serializing an Attached Unencoded Payload with a dot in its contents.", async () => {
     const error = new InvalidJsonWebSignatureError("The provided Unencoded Payload cannot be serialized.");
 
@@ -151,9 +182,12 @@ describe("serialize()", () => {
   });
 
   it("should serialize a Compact JSON Web Signature Attached Unencoded Token without a dot.", async () => {
-    await expect(serialize(payloadWithoutDot, unencodedProtectedHeader, { jsonWebKey })).resolves.toStrictEqual(
-      unencodedAttachedTokenWithoutDot,
-    );
+    await expect(
+      serialize(payloadWithoutDot, unencodedProtectedHeader, {
+        HeaderConstructor: CustomJsonWebSignatureHeader,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual(unencodedAttachedTokenWithoutDot);
   });
 
   it("should serialize a Compact JSON Web Signature Detached Unencoded Token without a dot.", async () => {

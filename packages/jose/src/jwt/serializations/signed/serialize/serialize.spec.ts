@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
@@ -5,11 +7,31 @@ import { InvalidJsonWebTokenError } from "../../../../errors/invalid-jsonwebtoke
 import type { OctetSequenceJsonWebKeyParameters } from "../../../../jwa/jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { JsonWebSignatureHeaderParameters } from "../../../../jws/header/jsonwebsignature.header.parameters.ts";
+import { JsonWebSignatureHeader } from "../../../../jws/header/jsonwebsignature.header.ts";
 import { jws } from "../../../../jws/index.ts";
 import { claims as jwtClaims } from "../../../claims/index.ts";
 import type { JsonWebTokenClaimsParameters } from "../../../claims/jsonwebtoken.claims.parameters.ts";
 import { JsonWebTokenClaims } from "../../../claims/jsonwebtoken.claims.ts";
 import { serialize } from "./serialize.ts";
+
+class CustomJsonWebSignatureHeader extends JsonWebSignatureHeader {}
+class CustomJsonWebTokenClaims extends JsonWebTokenClaims {}
+
+const invalidClaimsConstructors: any[] = [
+  undefined,
+  null,
+  true,
+  1,
+  1.2,
+  1n,
+  Symbol("a"),
+  Buffer.alloc(1),
+  () => 1,
+  {},
+  [],
+  Buffer,
+  JsonWebTokenClaims,
+];
 
 describe("serialize()", () => {
   let now!: number;
@@ -71,38 +93,101 @@ describe("serialize()", () => {
     vi.restoreAllMocks();
   });
 
+  it.each(invalidClaimsConstructors)(
+    'should throw when the provided Signed JSON Web Token Deserialize Option "ClaimsConstructor" is invalid.',
+    async (ClaimsConstructor) => {
+      const cause = new TypeError(
+        'The provided Signed JSON Web Token Serialize Option "ClaimsConstructor" is invalid.',
+      );
+
+      const error = new InvalidJsonWebTokenError("Failed to serialize the Signed JSON Web Token.", { cause });
+
+      await expect(serialize(claims, header, { ClaimsConstructor })).rejects.toThrow(error);
+
+      expect(jwtClaimsCreateSpy).not.toHaveBeenCalled();
+      expect(jwsCompactSerializeSpy).not.toHaveBeenCalled();
+    },
+  );
+
   it("should throw when failing to serialize the Signed JSON Web Token.", async () => {
     const error = new InvalidJsonWebTokenError("Failed to serialize the Signed JSON Web Token.");
 
-    await expect(serialize(claims, header)).rejects.toThrow(error);
+    // @ts-expect-error Detached
+    await expect(serialize(claims, header, { detached: true })).rejects.toThrow(error);
 
-    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(claims);
+    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(JsonWebTokenClaims, claims);
+
     expect(jwsCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(
       new JsonWebTokenClaims(claims).toBuffer(),
       header,
-      undefined!,
+      {},
     );
   });
 
   it("should serialize a Signed JSON Web Token with the JSON Web Key in the Protected Header.", async () => {
     await expect(serialize(claims, headerWithJwk)).resolves.toBe(tokenWithJwkInProtectedHeader);
 
-    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(claims);
+    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(JsonWebTokenClaims, claims);
 
     expect(jwsCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(
       new JsonWebTokenClaims(claims).toBuffer(),
       headerWithJwk,
-      undefined!,
+      {},
     );
   });
 
   it("should serialize a Signed JSON Web Token.", async () => {
     await expect(serialize(claims, header, { jsonWebKey })).resolves.toBe(token);
 
-    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(claims);
+    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(JsonWebTokenClaims, claims);
 
     expect(jwsCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(new JsonWebTokenClaims(claims).toBuffer(), header, {
       jsonWebKey,
     });
+  });
+
+  it("should serialize an Signed JSON Web Token with a custom JSON Web Token Claims Constructor.", async () => {
+    await expect(serialize(claims, header, { ClaimsConstructor: CustomJsonWebTokenClaims, jsonWebKey })).resolves.toBe(
+      token,
+    );
+
+    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(CustomJsonWebTokenClaims, claims);
+
+    expect(jwsCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(
+      new CustomJsonWebTokenClaims(claims).toBuffer(),
+      header,
+      { ClaimsConstructor: CustomJsonWebTokenClaims, jsonWebKey },
+    );
+  });
+
+  it("should serialize an Signed JSON Web Token with a custom JSON Web Signature Header Constructor.", async () => {
+    await expect(
+      serialize(claims, header, { HeaderConstructor: CustomJsonWebSignatureHeader, jsonWebKey }),
+    ).resolves.toBe(token);
+
+    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(JsonWebTokenClaims, claims);
+
+    expect(jwsCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(new JsonWebTokenClaims(claims).toBuffer(), header, {
+      HeaderConstructor: CustomJsonWebSignatureHeader,
+      jsonWebKey,
+    });
+  });
+
+  it("should serialize an Signed JSON Web Token with a custom JSON Web Token Claims Constructor and a custom JSON Web Signature Header Constructor.", async () => {
+    await expect(
+      serialize(claims, header, {
+        ClaimsConstructor: CustomJsonWebTokenClaims,
+        HeaderConstructor: CustomJsonWebSignatureHeader,
+        jsonWebKey,
+      }),
+    ).resolves.toBe(token);
+
+    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(CustomJsonWebTokenClaims, claims);
+
+    expect(jwsCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(
+      new CustomJsonWebTokenClaims(claims).toBuffer(),
+      header,
+      { ClaimsConstructor: CustomJsonWebTokenClaims, HeaderConstructor: CustomJsonWebSignatureHeader, jsonWebKey },
+    );
   });
 });

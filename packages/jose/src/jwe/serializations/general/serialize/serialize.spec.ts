@@ -9,6 +9,7 @@ import { AESCBCContentEncryptionBackend } from "../../../../jwa/jwe/enc/aescbc/a
 import type { OctetSequenceJsonWebKeyParameters } from "../../../../jwa/jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
 import type { GeneralJsonWebEncryptionToken } from "../general.jsonwebencryption.token.ts";
 import { serialize } from "./serialize.ts";
 
@@ -18,6 +19,8 @@ vi.mock(import("node:crypto"), async (importOriginal) => {
 });
 
 const fetchMock = vi.fn<typeof globalThis.fetch>();
+
+class CustomJsonWebEncryptionHeader extends JsonWebEncryptionHeader {}
 
 const invalidPlaintexts: any[] = [
   undefined,
@@ -168,6 +171,22 @@ const invalidDetacheds: any[] = [
   () => 1,
   {},
   [],
+];
+
+const invalidHeaderConstructors: any[] = [
+  undefined,
+  null,
+  true,
+  1,
+  1.2,
+  1n,
+  Symbol("a"),
+  Buffer.alloc(1),
+  () => 1,
+  {},
+  [],
+  Buffer,
+  JsonWebEncryptionHeader,
 ];
 
 describe("serialize()", () => {
@@ -1021,6 +1040,14 @@ describe("serialize()", () => {
     },
   );
 
+  it("should throw when the provided JOSE Header Parameters is invalid.", async () => {
+    const error = new InvalidJoseHeaderError("The provided JSON Web Encryption Header Parameters is invalid.");
+
+    await expect(
+      serialize(plaintext, { recipients: [{ recipientUnprotectedHeader: { alg: "HS256" as any } }] }),
+    ).rejects.toThrow(error);
+  });
+
   it.each(forbiddenKeyManagementAlgorithms)(
     "should throw when providing a forbidden Key Management Algorithm.",
     async (alg) => {
@@ -1145,6 +1172,27 @@ describe("serialize()", () => {
     },
   );
 
+  it.each(invalidHeaderConstructors)(
+    'should throw when the provided General JSON Web Encryption Serialize Option "HeaderConstructor" is invalid.',
+    async (HeaderConstructor) => {
+      const error = new TypeError(
+        'The provided General JSON Web Encryption Serialize Option "HeaderConstructor" is invalid.',
+      );
+
+      await expect(
+        serialize(
+          plaintext,
+          {
+            protectedHeader: encHeader,
+            recipients: [{ recipientUnprotectedHeader: algKidHeader }],
+            unprotectedHeader: jkuHeader,
+          },
+          { HeaderConstructor },
+        ),
+      ).rejects.toThrow(error);
+    },
+  );
+
   it("should serialize a General JSON Web Encryption into an Uncompressed Protected Attached Token with no Additional Authenticated Data.", async () => {
     await expect(
       serialize(plaintext, { protectedHeader: algEncJkuKidHeader, recipients: [{}] }),
@@ -1153,7 +1201,11 @@ describe("serialize()", () => {
 
   it("should serialize a General JSON Web Encryption into an Uncompressed Unprotected Attached Token with no Additional Authenticated Data.", async () => {
     await expect(
-      serialize(plaintext, { recipients: [{}], unprotectedHeader: algEncJkuKidHeader }, { jsonWebKeys: [jsonWebKey] }),
+      serialize(
+        plaintext,
+        { recipients: [{}], unprotectedHeader: algEncJkuKidHeader },
+        { HeaderConstructor: CustomJsonWebEncryptionHeader, jsonWebKeys: [jsonWebKey] },
+      ),
     ).resolves.toStrictEqual(uncompressedUnprotectedAttachedTokenNoAad);
   });
 

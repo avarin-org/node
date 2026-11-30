@@ -1,15 +1,18 @@
 import { Buffer } from "node:buffer";
 
+import { Functions } from "@avarin/primitives/functions";
 import { JSON } from "@avarin/primitives/json";
 import { Objects } from "@avarin/primitives/objects";
+import type { Constructor } from "@avarin/primitives/types";
 
 import { InvalidJoseHeaderError } from "../../../../errors/invalid-jose-header.error.ts";
 import { InvalidJsonWebSignatureError } from "../../../../errors/invalid-jsonwebsignature.error.ts";
+import { jose } from "../../../../jose/index.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import { checkPartialJoseHeader } from "../../../../utils/check-partial-jose-header/check-partial-jose-header.ts";
 import { header } from "../../../header/index.ts";
 import type { JsonWebSignatureHeaderParameters } from "../../../header/jsonwebsignature.header.parameters.ts";
-import type { JsonWebSignatureHeader } from "../../../header/jsonwebsignature.header.ts";
+import { JsonWebSignatureHeader } from "../../../header/jsonwebsignature.header.ts";
 import type { FlattenedJsonWebSignatureHeaders } from "../flattened.jsonwebsignature.headers.ts";
 import type { FlattenedJsonWebSignatureToken } from "../flattened.jsonwebsignature.token.ts";
 import type { SerializeOptions } from "./serialize.options.ts";
@@ -20,7 +23,7 @@ function validatePayload(payload: Buffer): void {
   }
 }
 
-async function validateHeaders(headers: FlattenedJsonWebSignatureHeaders): Promise<JsonWebSignatureHeader> {
+function validateHeaders(headers: FlattenedJsonWebSignatureHeaders): void {
   if (!Objects.isPlain(headers)) {
     throw new TypeError("The provided JSON Web Signature Headers is invalid.");
   }
@@ -61,12 +64,9 @@ async function validateHeaders(headers: FlattenedJsonWebSignatureHeaders): Promi
     }
   }
 
-  const headerParameters = {
-    ...headers.protectedHeader,
-    ...headers.unprotectedHeader,
-  } as JsonWebSignatureHeaderParameters;
-
-  return await header.create(headerParameters);
+  if (!header.check({ ...headers.protectedHeader, ...headers.unprotectedHeader })) {
+    throw new InvalidJoseHeaderError("The provided JSON Web Signature Header Parameters is invalid.");
+  }
 }
 
 function validateOptions(options: SerializeOptions): void {
@@ -80,6 +80,14 @@ function validateOptions(options: SerializeOptions): void {
 
   if ("detached" in options && typeof options.detached !== "boolean") {
     throw new TypeError('The provided Flattened JSON Web Signature Serialize Option "detached" is invalid.');
+  }
+
+  if (
+    "HeaderConstructor" in options &&
+    (!Functions.isClass(options.HeaderConstructor) ||
+      !(options.HeaderConstructor.prototype instanceof JsonWebSignatureHeader))
+  ) {
+    throw new TypeError('The provided Flattened JSON Web Signature Serialize Option "HeaderConstructor" is invalid.');
   }
 }
 
@@ -96,14 +104,21 @@ function validateOptions(options: SerializeOptions): void {
  * @throws {InvalidJsonWebSignatureError} Failed to serialize the Flattened JSON Web Signature.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function serialize(
+export async function serialize<T extends JsonWebSignatureHeader = JsonWebSignatureHeader>(
   payload: Buffer,
   headers: FlattenedJsonWebSignatureHeaders,
-  options: SerializeOptions = {},
+  options: SerializeOptions<T> = {},
 ): Promise<FlattenedJsonWebSignatureToken> {
   validatePayload(payload);
-  const joseHeader = await validateHeaders(headers);
+  validateHeaders(headers);
   validateOptions(options);
+
+  const HeaderConstructor = (options.HeaderConstructor ?? JsonWebSignatureHeader) as Constructor<T>;
+
+  const joseHeader = await jose.header.create(HeaderConstructor, {
+    ...headers.protectedHeader,
+    ...headers.unprotectedHeader,
+  } as JsonWebSignatureHeaderParameters);
 
   const { digitalSignatureBackend, parameters } = joseHeader;
 

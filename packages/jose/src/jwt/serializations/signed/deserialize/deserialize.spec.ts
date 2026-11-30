@@ -88,7 +88,11 @@ describe("deserialize()", () => {
   it.each(invalidClaimsConstructors)(
     'should throw when the provided Signed JSON Web Token Deserialize Option "ClaimsConstructor" is invalid.',
     async (ClaimsConstructor) => {
-      const error = new InvalidJsonWebTokenError("The provided JSON Web Token is invalid.");
+      const cause = new TypeError(
+        'The provided Signed JSON Web Token Deserialize Option "ClaimsConstructor" is invalid.',
+      );
+
+      const error = new InvalidJsonWebTokenError("The provided JSON Web Token is invalid.", { cause });
 
       await expect(deserialize(token, { ClaimsConstructor, jsonWebKey })).rejects.toThrow(error);
 

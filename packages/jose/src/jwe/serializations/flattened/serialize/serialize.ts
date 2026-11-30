@@ -1,14 +1,18 @@
 import { Buffer } from "node:buffer";
 
+import { Functions } from "@avarin/primitives/functions";
 import { JSON } from "@avarin/primitives/json";
 import { Objects } from "@avarin/primitives/objects";
+import type { Constructor } from "@avarin/primitives/types";
 
+import { InvalidJoseHeaderError } from "../../../../errors/invalid-jose-header.error.ts";
+import { jose } from "../../../../jose/index.ts";
 import { CompressionBackend } from "../../../../jwa/jwe/zip/compression.backend.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import { checkPartialJoseHeader } from "../../../../utils/check-partial-jose-header/check-partial-jose-header.ts";
 import { header } from "../../../header/index.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.js";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
-import type { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
 import type { FlattenedJsonWebEncryptionHeaders } from "../flattened.jsonwebencryption.headers.ts";
 import type { FlattenedJsonWebEncryptionToken } from "../flattened.jsonwebencryption.token.ts";
 import type { SerializeOptions } from "./serialize.options.ts";
@@ -19,7 +23,7 @@ function validatePlaintext(plaintext: Buffer): void {
   }
 }
 
-async function validateHeaders(headers: FlattenedJsonWebEncryptionHeaders): Promise<JsonWebEncryptionHeader> {
+function validateHeaders(headers: FlattenedJsonWebEncryptionHeaders): void {
   if (!Objects.isPlain(headers)) {
     throw new TypeError("The provided JSON Web Encryption Headers is invalid.");
   }
@@ -64,13 +68,11 @@ async function validateHeaders(headers: FlattenedJsonWebEncryptionHeaders): Prom
     throw new TypeError("Cannot have repeated JSON Web Encryption Header Parameters.");
   }
 
-  const headerParameters = {
-    ...headers.protectedHeader,
-    ...headers.unprotectedHeader,
-    ...headers.recipientUnprotectedHeader,
-  } as JsonWebEncryptionHeaderParameters;
-
-  return await header.create(headerParameters);
+  if (
+    !header.check({ ...headers.protectedHeader, ...headers.unprotectedHeader, ...headers.recipientUnprotectedHeader })
+  ) {
+    throw new InvalidJoseHeaderError("The provided JSON Web Encryption Header Parameters is invalid.");
+  }
 }
 
 function validateOptions(options: SerializeOptions): void {
@@ -94,6 +96,14 @@ function validateOptions(options: SerializeOptions): void {
   if ("detached" in options && typeof options.detached !== "boolean") {
     throw new TypeError('The provided Flattened JSON Web Encryption Serialize Option "detached" is invalid.');
   }
+
+  if (
+    "HeaderConstructor" in options &&
+    (!Functions.isClass(options.HeaderConstructor) ||
+      !(options.HeaderConstructor.prototype instanceof JsonWebEncryptionHeader))
+  ) {
+    throw new TypeError('The provided Flattened JSON Web Encryption Serialize Option "HeaderConstructor" is invalid.');
+  }
 }
 
 /**
@@ -109,14 +119,22 @@ function validateOptions(options: SerializeOptions): void {
  *   Encryption.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function serialize(
+export async function serialize<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader>(
   plaintext: Buffer,
   headers: FlattenedJsonWebEncryptionHeaders,
-  options: SerializeOptions = {},
+  options: SerializeOptions<T> = {},
 ): Promise<FlattenedJsonWebEncryptionToken> {
   validatePlaintext(plaintext);
-  const joseHeader = await validateHeaders(headers);
+  validateHeaders(headers);
   validateOptions(options);
+
+  const HeaderConstructor = (options.HeaderConstructor ?? JsonWebEncryptionHeader) as Constructor<T>;
+
+  const joseHeader = await jose.header.create(HeaderConstructor, {
+    ...headers.protectedHeader,
+    ...headers.unprotectedHeader,
+    ...headers.recipientUnprotectedHeader,
+  } as JsonWebEncryptionHeaderParameters);
 
   const { compressionBackend, contentEncryptionBackend, keyManagementBackend } = joseHeader;
 

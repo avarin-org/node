@@ -7,7 +7,10 @@ import { AESCBCContentEncryptionBackend } from "../../../../jwa/jwe/enc/aescbc/a
 import type { OctetSequenceJsonWebKeyParameters } from "../../../../jwa/jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
 import { serialize } from "./serialize.ts";
+
+class CustomJsonWebEncryptionHeader extends JsonWebEncryptionHeader {}
 
 const invalidPlaintexts: any[] = [
   undefined,
@@ -38,6 +41,7 @@ const invalidProtectedHeaders: any[] = [
   Buffer.alloc(1),
   () => 1,
   [],
+  {},
 ];
 
 const invalidSerializeOptions: any[] = [null, true, 1, 1.2, 1n, "a", Symbol("a"), Buffer, Buffer.alloc(1), () => 1, []];
@@ -71,6 +75,22 @@ const invalidDetacheds: any[] = [
   () => 1,
   {},
   [],
+];
+
+const invalidHeaderConstructors: any[] = [
+  undefined,
+  null,
+  true,
+  1,
+  1.2,
+  1n,
+  Symbol("a"),
+  Buffer.alloc(1),
+  () => 1,
+  {},
+  [],
+  Buffer,
+  JsonWebEncryptionHeader,
 ];
 
 describe("serialize()", () => {
@@ -174,6 +194,17 @@ describe("serialize()", () => {
     },
   );
 
+  it.each(invalidHeaderConstructors)(
+    'should throw when the provided Compact JSON Web Encryption Serialize Option "HeaderConstructor" is invalid.',
+    async (HeaderConstructor) => {
+      const error = new TypeError(
+        'The provided Compact JSON Web Encryption Serialize Option "HeaderConstructor" is invalid.',
+      );
+
+      await expect(serialize(plaintext, protectedHeader, { HeaderConstructor })).rejects.toThrow(error);
+    },
+  );
+
   it("should serialize a Compact JSON Web Encryption Attached Token with the JSON Web Key in the Protected Header.", async () => {
     await expect(serialize(plaintext, { ...protectedHeader, jwk: jsonWebKey.parameters })).resolves.toStrictEqual(
       attachedTokenWithJsonWebKeyInProtectedHeader,
@@ -181,7 +212,9 @@ describe("serialize()", () => {
   });
 
   it("should serialize a Compact JSON Web Encryption Attached Token.", async () => {
-    await expect(serialize(plaintext, protectedHeader, { jsonWebKey })).resolves.toStrictEqual(attachedToken);
+    await expect(
+      serialize(plaintext, protectedHeader, { HeaderConstructor: CustomJsonWebEncryptionHeader, jsonWebKey }),
+    ).resolves.toStrictEqual(attachedToken);
   });
 
   it("should serialize a Compact JSON Web Encryption Detached Token.", async () => {

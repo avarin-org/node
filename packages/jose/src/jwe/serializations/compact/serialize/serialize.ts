@@ -1,12 +1,16 @@
 import { Buffer } from "node:buffer";
 
+import { Functions } from "@avarin/primitives/functions";
 import { JSON } from "@avarin/primitives/json";
 import { Objects } from "@avarin/primitives/objects";
+import type { Constructor } from "@avarin/primitives/types";
 
+import { jose } from "../../../../jose/index.ts";
 import { CompressionBackend } from "../../../../jwa/jwe/zip/compression.backend.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
-import { header } from "../../../header/index.ts";
+import { header as jweHeader } from "../../../header/index.ts";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
 import type { SerializeOptions } from "./serialize.options.ts";
 
 function validatePlaintext(plaintext: Buffer): void {
@@ -15,8 +19,8 @@ function validatePlaintext(plaintext: Buffer): void {
   }
 }
 
-function validateProtectedHeader(protectedHeader: JsonWebEncryptionHeaderParameters): void {
-  if (!header.check(protectedHeader)) {
+function validateHeader(header: JsonWebEncryptionHeaderParameters): void {
+  if (!jweHeader.check(header)) {
     throw new TypeError("The provided JSON Web Encryption Protected Header is invalid.");
   }
 }
@@ -33,13 +37,21 @@ function validateOptions(options: SerializeOptions): void {
   if ("detached" in options && typeof options.detached !== "boolean") {
     throw new TypeError('The provided Compact JSON Web Encryption Serialize Option "detached" is invalid.');
   }
+
+  if (
+    "HeaderConstructor" in options &&
+    (!Functions.isClass(options.HeaderConstructor) ||
+      !(options.HeaderConstructor.prototype instanceof JsonWebEncryptionHeader))
+  ) {
+    throw new TypeError('The provided Compact JSON Web Encryption Serialize Option "HeaderConstructor" is invalid.');
+  }
 }
 
 /**
  * Serializes the provided JSON Web Encryption Parameters into a Compact Token.
  *
  * @param plaintext JSON Web Encryption Plaintext.
- * @param protectedHeaderParameters JSON Web Encryption Protected Header Parameters.
+ * @param header JSON Web Encryption Protected Header Parameters.
  * @param options Compact JSON Web Encryption serialize options.
  * @returns Compact JSON Web Encryption Token.
  * @throws {InvalidJoseHeaderError} The provided JSON Web Encryption Protected Header Parameters is invalid.
@@ -48,23 +60,24 @@ function validateOptions(options: SerializeOptions): void {
  *   Encryption.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function serialize(
+export async function serialize<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader>(
   plaintext: Buffer,
-  protectedHeaderParameters: JsonWebEncryptionHeaderParameters,
-  options: SerializeOptions = {},
+  header: JsonWebEncryptionHeaderParameters,
+  options: SerializeOptions<T> = {},
 ): Promise<string> {
   validatePlaintext(plaintext);
-  validateProtectedHeader(protectedHeaderParameters);
+  validateHeader(header);
   validateOptions(options);
 
-  const protectedHeader = await header.create(protectedHeaderParameters);
+  const HeaderConstructor = (options.HeaderConstructor ?? JsonWebEncryptionHeader) as Constructor<T>;
+  const joseHeader = await jose.header.create(HeaderConstructor, header);
 
-  const { compressionBackend, contentEncryptionBackend, keyManagementBackend, parameters } = protectedHeader;
+  const { compressionBackend, contentEncryptionBackend, keyManagementBackend, parameters } = joseHeader;
 
-  const jsonWebKey = options.jsonWebKey ?? protectedHeader.jsonWebKey!;
+  const jsonWebKey = options.jsonWebKey ?? joseHeader.jsonWebKey!;
 
-  const contentEncryptionKey = await keyManagementBackend.generateContentEncryptionKey(jsonWebKey, protectedHeader);
-  const encryptedKey = await keyManagementBackend.wrap(contentEncryptionKey, jsonWebKey, protectedHeader);
+  const contentEncryptionKey = await keyManagementBackend.generateContentEncryptionKey(jsonWebKey, joseHeader);
+  const encryptedKey = await keyManagementBackend.wrap(contentEncryptionKey, jsonWebKey, joseHeader);
 
   const encodedProtectedHeader = Buffer.from(JSON.stringify(parameters), "utf8").toString("base64url");
   const additionalAuthenticatedData = Buffer.from(encodedProtectedHeader, "ascii");

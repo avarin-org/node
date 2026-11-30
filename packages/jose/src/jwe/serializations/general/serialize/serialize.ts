@@ -2,21 +2,25 @@ import { Buffer } from "node:buffer";
 import { randomBytes } from "node:crypto";
 import { promisify } from "node:util";
 
+import { Functions } from "@avarin/primitives/functions";
 import { JSON } from "@avarin/primitives/json";
 import { Objects } from "@avarin/primitives/objects";
+import type { Constructor } from "@avarin/primitives/types";
 
 import { InvalidJoseHeaderError } from "../../../../errors/invalid-jose-header.error.ts";
+import { jose } from "../../../../jose/index.ts";
 import { CompressionBackend } from "../../../../jwa/jwe/zip/compression.backend.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
+import type { JsonWebSignatureHeaderParameters } from "../../../../jws/header/jsonwebsignature.header.parameters.ts";
 import { checkPartialJoseHeader } from "../../../../utils/check-partial-jose-header/check-partial-jose-header.ts";
 import { header } from "../../../header/index.ts";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
 import type { GeneralJsonWebEncryptionHeaders } from "../general.jsonwebencryption.headers.ts";
 import type {
   GeneralJsonWebEncryptionToken,
   GeneralJsonWebEncryptionTokenRecipient,
 } from "../general.jsonwebencryption.token.ts";
-import type { GeneralJsonWebEncryptionRecipient } from "../general.jsonwebencryption.ts";
 import type { SerializeOptions } from "./serialize.options.ts";
 
 const randomBytesAsync = promisify(randomBytes);
@@ -27,7 +31,7 @@ function validatePlaintext(plaintext: Buffer): void {
   }
 }
 
-async function validateHeaders(headers: GeneralJsonWebEncryptionHeaders): Promise<GeneralJsonWebEncryptionRecipient[]> {
+function validateHeaders(headers: GeneralJsonWebEncryptionHeaders): void {
   if (
     "protectedHeader" in headers &&
     (!Objects.isPlain(headers.protectedHeader) || !checkPartialJoseHeader(headers.protectedHeader))
@@ -50,69 +54,64 @@ async function validateHeaders(headers: GeneralJsonWebEncryptionHeaders): Promis
     throw new TypeError("The provided JSON Web Encryption Recipients is invalid.");
   }
 
-  const recipients = await Promise.all(
-    headers.recipients.map<Promise<GeneralJsonWebEncryptionRecipient>>(async (recipient) => {
-      if (
-        "recipientUnprotectedHeader" in recipient &&
-        (!Objects.isPlain(recipient.recipientUnprotectedHeader) ||
-          !checkPartialJoseHeader(recipient.recipientUnprotectedHeader))
-      ) {
-        throw new TypeError("The provided JSON Web Encryption Recipient Unprotected Header is invalid.");
-      }
+  const recipients = headers.recipients.map<JsonWebEncryptionHeaderParameters>((recipient) => {
+    if (
+      "recipientUnprotectedHeader" in recipient &&
+      (!Objects.isPlain(recipient.recipientUnprotectedHeader) ||
+        !checkPartialJoseHeader(recipient.recipientUnprotectedHeader))
+    ) {
+      throw new TypeError("The provided JSON Web Encryption Recipient Unprotected Header is invalid.");
+    }
 
-      if (
-        !("protectedHeader" in headers) &&
-        !("unprotectedHeader" in headers) &&
-        !("recipientUnprotectedHeader" in recipient)
-      ) {
-        throw new TypeError("Missing at least one required JSON Web Encryption Header.");
-      }
+    if (
+      !("protectedHeader" in headers) &&
+      !("unprotectedHeader" in headers) &&
+      !("recipientUnprotectedHeader" in recipient)
+    ) {
+      throw new TypeError("Missing at least one required JSON Web Encryption Header.");
+    }
 
-      const headerKeys = [
-        ...Object.keys(headers.protectedHeader ?? {}),
-        ...Object.keys(headers.unprotectedHeader ?? {}),
-        ...Object.keys(recipient.recipientUnprotectedHeader ?? {}),
-      ];
+    const headerKeys = [
+      ...Object.keys(headers.protectedHeader ?? {}),
+      ...Object.keys(headers.unprotectedHeader ?? {}),
+      ...Object.keys(recipient.recipientUnprotectedHeader ?? {}),
+    ];
 
-      if (headerKeys.length !== new Set(headerKeys).size) {
-        throw new TypeError("Cannot have repeated JSON Web Encryption Header Parameters.");
-      }
+    if (headerKeys.length !== new Set(headerKeys).size) {
+      throw new TypeError("Cannot have repeated JSON Web Encryption Header Parameters.");
+    }
 
-      const headerParameters = {
-        ...headers.protectedHeader,
-        ...headers.unprotectedHeader,
-        ...recipient.recipientUnprotectedHeader,
-      } as JsonWebEncryptionHeaderParameters;
+    const headerParameters = {
+      ...headers.protectedHeader,
+      ...headers.unprotectedHeader,
+      ...recipient.recipientUnprotectedHeader,
+    } as JsonWebEncryptionHeaderParameters;
 
-      if (headerParameters.alg === "ECDH-ES" || headerParameters.alg === "dir") {
-        throw new InvalidJoseHeaderError(
-          'Cannot use the Key Management Algorithms "ECDH-ES" and "dir" with General JSON Web Encryption Serializations.',
-        );
-      }
+    if (!header.check(headerParameters)) {
+      throw new InvalidJoseHeaderError("The provided JSON Web Encryption Header Parameters is invalid.");
+    }
 
-      return {
-        header: await header.create(headerParameters),
-        recipientUnprotectedHeader: recipient.recipientUnprotectedHeader ?? null,
-      };
-    }),
-  );
+    if (headerParameters.alg === "ECDH-ES" || headerParameters.alg === "dir") {
+      throw new InvalidJoseHeaderError(
+        'Cannot use the Key Management Algorithms "ECDH-ES" and "dir" with General JSON Web Encryption Serializations.',
+      );
+    }
 
-  if (new Set(recipients.map((recipient) => recipient.header.parameters.enc)).size > 1) {
+    return headerParameters;
+  });
+
+  if (new Set(recipients.map((recipient) => recipient.enc)).size > 1) {
     throw new InvalidJoseHeaderError("Cannot have distinct Content Encryption Algorithms.");
   }
 
-  const zipCounts = recipients.filter(
-    (recipient) => recipient.header.compressionBackend instanceof CompressionBackend,
-  ).length;
+  const zipCounts = recipients.filter((recipient) => "zip" in recipient).length;
 
   if (zipCounts !== 0 && zipCounts !== recipients.length) {
     throw new InvalidJoseHeaderError("Cannot have distinct Compression Algorithms.");
   }
-
-  return recipients;
 }
 
-function validateOptions(options: SerializeOptions, recipients: GeneralJsonWebEncryptionRecipient[]): void {
+function validateOptions(options: SerializeOptions, headers: GeneralJsonWebEncryptionHeaders): void {
   if (!Objects.isPlain(options)) {
     throw new TypeError("The provided General JSON Web Encryption Serialize Options is invalid.");
   }
@@ -131,13 +130,21 @@ function validateOptions(options: SerializeOptions, recipients: GeneralJsonWebEn
     (!Array.isArray(options.jsonWebKeys) ||
       options.jsonWebKeys.length === 0 ||
       options.jsonWebKeys.some((jwk) => !(jwk instanceof JsonWebKey)) ||
-      options.jsonWebKeys.length !== recipients.length)
+      options.jsonWebKeys.length !== headers.recipients.length)
   ) {
     throw new TypeError('The provided General JSON Web Encryption Serialize Option "jsonWebKeys" is invalid.');
   }
 
   if ("detached" in options && typeof options.detached !== "boolean") {
     throw new TypeError('The provided General JSON Web Encryption Serialize Option "detached" is invalid.');
+  }
+
+  if (
+    "HeaderConstructor" in options &&
+    (!Functions.isClass(options.HeaderConstructor) ||
+      !(options.HeaderConstructor.prototype instanceof JsonWebEncryptionHeader))
+  ) {
+    throw new TypeError('The provided General JSON Web Encryption Serialize Option "HeaderConstructor" is invalid.');
   }
 }
 
@@ -154,16 +161,22 @@ function validateOptions(options: SerializeOptions, recipients: GeneralJsonWebEn
  *   Encryption.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function serialize(
+export async function serialize<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader>(
   plaintext: Buffer,
   headers: GeneralJsonWebEncryptionHeaders,
-  options: SerializeOptions = {},
+  options: SerializeOptions<T> = {},
 ): Promise<GeneralJsonWebEncryptionToken> {
   validatePlaintext(plaintext);
-  const recipients = await validateHeaders(headers);
-  validateOptions(options, recipients);
+  validateHeaders(headers);
+  validateOptions(options, headers);
 
-  const joseHeader = recipients[0]!.header;
+  const HeaderConstructor = (options.HeaderConstructor ?? JsonWebEncryptionHeader) as Constructor<T>;
+
+  const joseHeader = await jose.header.create(HeaderConstructor, {
+    ...headers.protectedHeader,
+    ...headers.unprotectedHeader,
+    ...headers.recipients[0]!.recipientUnprotectedHeader,
+  } as JsonWebSignatureHeaderParameters);
 
   const { compressionBackend, contentEncryptionBackend } = joseHeader;
 
@@ -198,13 +211,19 @@ export async function serialize(
   );
 
   const tokenRecipients = await Promise.all(
-    recipients.map<Promise<GeneralJsonWebEncryptionTokenRecipient>>(async (recipient, index) => {
-      const jsonWebKey = options.jsonWebKeys?.[index] ?? recipient.header.jsonWebKey!;
+    headers.recipients.map<Promise<GeneralJsonWebEncryptionTokenRecipient>>(async (recipient, index) => {
+      const recipientJoseHeader = await jose.header.create(HeaderConstructor, {
+        ...headers.protectedHeader,
+        ...headers.unprotectedHeader,
+        ...recipient.recipientUnprotectedHeader,
+      } as JsonWebEncryptionHeaderParameters);
 
-      const encryptedKey = await recipient.header.keyManagementBackend.wrap(
+      const jsonWebKey = options.jsonWebKeys?.[index] ?? recipientJoseHeader.jsonWebKey!;
+
+      const encryptedKey = await recipientJoseHeader.keyManagementBackend.wrap(
         contentEncryptionKey,
         jsonWebKey,
-        recipient.header,
+        recipientJoseHeader,
       );
 
       const recipientParameters: GeneralJsonWebEncryptionTokenRecipient = {

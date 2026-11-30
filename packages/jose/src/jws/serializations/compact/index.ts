@@ -31,7 +31,7 @@ interface CompactJsonWebSignatureMethods {
    * Serializes the provided JSON Web Signature Parameters into a Compact Token.
    *
    * @param payload JSON Web Signature Payload.
-   * @param protectedHeaderParameters JSON Web Signature Protected Header Parameters.
+   * @param header JSON Web Signature Protected Header Parameters.
    * @param options Compact JSON Web Signature serialize options.
    * @returns Compact JSON Web Signature Token.
    * @throws {InvalidJoseHeaderError} The provided JSON Web Signature Protected Header Parameters is invalid.
