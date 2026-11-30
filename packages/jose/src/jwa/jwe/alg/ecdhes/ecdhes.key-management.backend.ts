@@ -11,7 +11,7 @@ import { jwk } from "../../../../jwk/index.ts";
 import type { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { EllipticCurveJsonWebKeyParameters } from "../../../jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
 import type { OctetSequenceJsonWebKeyParameters } from "../../../jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
-import { AESKWKeyManagementBackend } from "../aeskw/aeskw.key-management.backend.js";
+import { AESKWKeyManagementBackend } from "../aeskw/aeskw.key-management.backend.ts";
 import type { KeyManagementAlgorithm } from "../key-management-algorithm.type.ts";
 import { KeyManagementBackend } from "../key-management.backend.ts";
 import type { ECDHESJsonWebEncryptionHeaderParameters } from "./ecdhes.jsonwebencryption.header.parameters.ts";

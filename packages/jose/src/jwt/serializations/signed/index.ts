@@ -16,15 +16,10 @@ interface SignedJsonWebTokenMethods {
   /**
    * Deserializes the provided Signed JSON Web Token.
    *
-   * @param tokenOrClaimsConstructorOrHeaderConstructor Signed JSON Web Token or JSON Web Token Claims Constructor or
-   *   JSON Web Signature Header Constructor.
-   * @param optionsOrTokenOrHeaderConstructor Signed JSON Web Token deserialize options or Signed JSON Web Token or JSON
-   *   Web Signature Header Constructor.
-   * @param optionsOrToken Signed JSON Web Token deserialize options or Signed JSON Web Token.
+   * @param token Signed JSON Web Token.
    * @param options Signed JSON Web Token deserialize options.
    * @returns Signed JSON Web Token.
    * @throws {InvalidJsonWebTokenError} Failed to deserialize the Signed JSON Web Token.
-   * @throws {TypeError} One of the provided arguments is invalid.
    */
   readonly deserialize: typeof deserialize;
 

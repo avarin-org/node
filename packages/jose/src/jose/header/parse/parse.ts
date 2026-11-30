@@ -2,8 +2,8 @@ import { JSON } from "@avarin/primitives/json";
 import type { Constructor } from "@avarin/primitives/types";
 
 import { create } from "../create/create.ts";
-import type { JoseHeader } from "../jose.header.js";
 import type { JoseHeaderParameters } from "../jose.header.parameters.ts";
+import type { JoseHeader } from "../jose.header.ts";
 
 /**
  * Parses the provided stringified JOSE Header Parameters into a JOSE Header.

@@ -14,8 +14,8 @@ import type { CompressionAlgorithm } from "../../../../jwa/jwe/zip/compression-a
 import { COMPRESSION_BACKEND_REGISTRY } from "../../../../jwa/jwe/zip/compression.backend.registry.ts";
 import { CompressionBackend } from "../../../../jwa/jwe/zip/compression.backend.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
-import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.js";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
 import type { CompactJsonWebEncryption } from "../compact.jsonwebencryption.ts";
 import { decode } from "../decode/decode.ts";
 import type { DeserializeOptions } from "./deserialize.options.ts";
@@ -74,6 +74,14 @@ function validateOptions(options: DeserializeOptions): void {
   ) {
     throw new TypeError('The provided Compact JSON Web Encryption Deserialize Option "detachedCiphertext" is invalid.');
   }
+
+  if (
+    "HeaderConstructor" in options &&
+    (!Functions.isClass(options.HeaderConstructor) ||
+      !(options.HeaderConstructor.prototype instanceof JsonWebEncryptionHeader))
+  ) {
+    throw new TypeError('The provided Compact JSON Web Encryption Deserialize Option "HeaderConstructor" is invalid.');
+  }
 }
 
 function validateDetachedCiphertext(ciphertext: Buffer | null, detachedCiphertext: Buffer | undefined): void {
@@ -121,65 +129,18 @@ function validateExpectedAlgorithms(
  *   Encryption Token.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function deserialize(token: string, options?: DeserializeOptions): Promise<CompactJsonWebEncryption>;
-
-/**
- * Deserializes the provided Compact JSON Web Encryption Token.
- *
- * @param HeaderConstructor JSON Web Encryption Header Constructor.
- * @param token Compact JSON Web Encryption Token.
- * @param options Compact JSON Web Encryption deserialize options.
- * @returns Compact JSON Web Encryption.
- * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided Compact JSON Web Encryption Token is
- *   invalid.
- * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the Compact JSON Web Encryption.
- * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the Compact JSON Web
- *   Encryption Token.
- * @throws {TypeError} One of the provided arguments is invalid.
- */
-export async function deserialize<T extends JsonWebEncryptionHeader>(
-  HeaderConstructor: Constructor<T>,
-  token: string,
-  options?: DeserializeOptions,
-): Promise<CompactJsonWebEncryption<T>>;
-
-/**
- * Deserializes the provided Compact JSON Web Encryption Token.
- *
- * @param tokenOrHeaderConstructor Compact JSON Web Encryption Token or JSON Web Encryption Header Constructor.
- * @param tokenOrOptions Compact JSON Web Encryption Token or Compact JSON Web Encryption deserialize options.
- * @param options Compact JSON Web Encryption deserialize options.
- * @returns Compact JSON Web Encryption.
- * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided Compact JSON Web Encryption Token is
- *   invalid.
- * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the Compact JSON Web Encryption.
- * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the Compact JSON Web
- *   Encryption Token.
- * @throws {TypeError} One of the provided arguments is invalid.
- */
 export async function deserialize<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader>(
-  tokenOrHeaderConstructor: string | Constructor<T>,
-  tokenOrOptions?: string | DeserializeOptions,
-  options: DeserializeOptions = {},
+  token: string,
+  options: DeserializeOptions<T> = {},
 ): Promise<CompactJsonWebEncryption<T>> {
-  const HeaderConstructor = (
-    Functions.isClass(tokenOrHeaderConstructor) ? tokenOrHeaderConstructor : JsonWebEncryptionHeader
-  ) as Constructor<T>;
-
-  const token = Functions.isClass(tokenOrHeaderConstructor) ? (tokenOrOptions as string) : tokenOrHeaderConstructor;
-
-  if (arguments.length === 2 && !Functions.isClass(tokenOrHeaderConstructor)) {
-    options = tokenOrOptions as DeserializeOptions;
-  }
-
-  validateOptions(options);
-
   let { additionalAuthenticatedData, authenticationTag, encryptedKey, initializationVector, joseHeader, ciphertext } =
     decode(token);
 
-  const header = await jose.header.create(HeaderConstructor, joseHeader);
-
+  validateOptions(options);
   validateDetachedCiphertext(ciphertext, options.detachedCiphertext);
+
+  const HeaderConstructor = (options.HeaderConstructor ?? JsonWebEncryptionHeader) as Constructor<T>;
+  const header = await jose.header.create(HeaderConstructor, joseHeader);
 
   if (options.jsonWebKey instanceof JsonWebKey) {
     header.jsonWebKey = options.jsonWebKey;

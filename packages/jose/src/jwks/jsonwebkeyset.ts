@@ -1,8 +1,8 @@
 import { Objects } from "@avarin/primitives/objects";
 
 import { InvalidJsonWebKeyError } from "../errors/invalid-jsonwebkey.error.ts";
-import { JsonWebKey } from "../jwk/jsonwebkey.js";
 import type { JsonWebKeyParameters } from "../jwk/jsonwebkey.parameters.ts";
+import { JsonWebKey } from "../jwk/jsonwebkey.ts";
 import type { JsonWebKeySetParameters } from "./jsonwebkeyset.parameters.ts";
 
 /**

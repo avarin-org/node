@@ -1,5 +1,5 @@
-import { DigitalSignatureBackend } from "../../jwa/index.js";
 import { DIGITAL_SIGNATURE_BACKEND_REGISTRY } from "../../jwa/jws/digital-signature.backend.registry.ts";
+import { DigitalSignatureBackend } from "../../jwa/jws/digital-signature.backend.ts";
 
 /**
  * Registers the provided Digital Signature Backend into the Registry.

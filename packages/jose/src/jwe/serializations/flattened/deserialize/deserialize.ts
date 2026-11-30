@@ -16,10 +16,10 @@ import { CompressionBackend } from "../../../../jwa/jwe/zip/compression.backend.
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
 import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
-import type { DeserializeOptions } from "../../compact/deserialize/deserialize.options.ts";
 import { decode } from "../decode/decode.ts";
 import type { FlattenedJsonWebEncryptionToken } from "../flattened.jsonwebencryption.token.ts";
 import type { FlattenedJsonWebEncryption } from "../flattened.jsonwebencryption.ts";
+import type { DeserializeOptions } from "./deserialize.options.ts";
 
 function validateOptions(options: DeserializeOptions): void {
   if (!Objects.isPlain(options)) {
@@ -77,6 +77,16 @@ function validateOptions(options: DeserializeOptions): void {
       'The provided Flattened JSON Web Encryption Deserialize Option "detachedCiphertext" is invalid.',
     );
   }
+
+  if (
+    "HeaderConstructor" in options &&
+    (!Functions.isClass(options.HeaderConstructor) ||
+      !(options.HeaderConstructor.prototype instanceof JsonWebEncryptionHeader))
+  ) {
+    throw new TypeError(
+      'The provided Flattened JSON Web Encryption Deserialize Option "HeaderConstructor" is invalid.',
+    );
+  }
 }
 
 function validateDetachedCiphertext(payload: Buffer | null, detachedCiphertext: Buffer | undefined): void {
@@ -124,64 +134,10 @@ function validateExpectedAlgorithms(
  *   Encryption Token.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function deserialize(
-  token: FlattenedJsonWebEncryptionToken,
-  options?: DeserializeOptions,
-): Promise<FlattenedJsonWebEncryption>;
-
-/**
- * Deserializes the provided Flattened JSON Web Encryption Token.
- *
- * @param HeaderConstructor JSON Web Encryption Header Constructor.
- * @param token Flattened JSON Web Encryption Token.
- * @param options Flattened JSON Web Encryption deserialize options.
- * @returns Flattened JSON Web Encryption.
- * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided Flattened JSON Web Encryption Token
- *   is invalid.
- * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the Flattened JSON Web Encryption.
- * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the Flattened JSON Web
- *   Encryption Token.
- * @throws {TypeError} One of the provided arguments is invalid.
- */
-export async function deserialize<T extends JsonWebEncryptionHeader>(
-  HeaderConstructor: Constructor<T>,
-  token: FlattenedJsonWebEncryptionToken,
-  options?: DeserializeOptions,
-): Promise<FlattenedJsonWebEncryption<T>>;
-
-/**
- * Deserializes the provided Flattened JSON Web Encryption Token.
- *
- * @param tokenOrHeaderConstructor Flattened JSON Web Encryption Token or JSON Web Encryption Header Constructor.
- * @param tokenOrOptions Flattened JSON Web Encryption Token or Flattened JSON Web Encryption deserialize options.
- * @param options Flattened JSON Web Encryption deserialize options.
- * @returns Flattened JSON Web Encryption.
- * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided Flattened JSON Web Encryption Token
- *   is invalid.
- * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the Flattened JSON Web Encryption.
- * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the Flattened JSON Web
- *   Encryption Token.
- * @throws {TypeError} One of the provided arguments is invalid.
- */
 export async function deserialize<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader>(
-  tokenOrHeaderConstructor: FlattenedJsonWebEncryptionToken | Constructor<T>,
-  tokenOrOptions?: FlattenedJsonWebEncryptionToken | DeserializeOptions,
-  options: DeserializeOptions = {},
+  token: FlattenedJsonWebEncryptionToken,
+  options: DeserializeOptions<T> = {},
 ): Promise<FlattenedJsonWebEncryption<T>> {
-  const HeaderConstructor = (
-    Functions.isClass(tokenOrHeaderConstructor) ? tokenOrHeaderConstructor : JsonWebEncryptionHeader
-  ) as Constructor<T>;
-
-  const token = Functions.isClass(tokenOrHeaderConstructor)
-    ? (tokenOrOptions as FlattenedJsonWebEncryptionToken)
-    : tokenOrHeaderConstructor;
-
-  if (arguments.length === 2 && !Functions.isClass(tokenOrHeaderConstructor)) {
-    options = tokenOrOptions as DeserializeOptions;
-  }
-
-  validateOptions(options);
-
   let {
     additionalAuthenticatedData,
     authenticationTag,
@@ -194,8 +150,10 @@ export async function deserialize<T extends JsonWebEncryptionHeader = JsonWebEnc
     unprotectedHeader,
   } = decode(token);
 
+  validateOptions(options);
   validateDetachedCiphertext(ciphertext, options.detachedCiphertext);
 
+  const HeaderConstructor = (options.HeaderConstructor ?? JsonWebEncryptionHeader) as Constructor<T>;
   const header = await jose.header.create(HeaderConstructor, joseHeader);
 
   if (options.jsonWebKey instanceof JsonWebKey) {

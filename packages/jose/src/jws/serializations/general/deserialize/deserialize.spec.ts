@@ -14,35 +14,6 @@ import { deserialize } from "./deserialize.ts";
 
 class CustomJsonWebSignatureHeader extends JsonWebSignatureHeader {}
 
-const invalidHeaderConstructors: any[] = [
-  undefined,
-  null,
-  true,
-  1,
-  1.2,
-  1n,
-  "a",
-  Symbol("a"),
-  Buffer.alloc(1),
-  () => 1,
-  [],
-];
-
-const invalidHeaderConstructorsWithOptions: any[] = [
-  undefined,
-  null,
-  true,
-  1,
-  1.2,
-  1n,
-  "a",
-  Symbol("a"),
-  Buffer.alloc(1),
-  () => 1,
-  {},
-  [],
-];
-
 const invalidTokens: any[] = [undefined, null, true, 1, 1.2, 1n, "", Symbol("a"), Buffer, Buffer.alloc(1), () => 1, []];
 
 const invalidDeserializeOptions: any[] = [
@@ -72,6 +43,22 @@ const invalidDetachedPayloads: any[] = [
   {},
   [],
   Buffer.alloc(0),
+];
+
+const invalidHeaderConstructors: any[] = [
+  undefined,
+  null,
+  true,
+  1,
+  1.2,
+  1n,
+  Symbol("a"),
+  Buffer.alloc(1),
+  () => 1,
+  {},
+  [],
+  Buffer,
+  JsonWebSignatureHeader,
 ];
 
 const invalidSignatures: any[] = [
@@ -405,7 +392,6 @@ describe("deserialize()", () => {
     kty: "oct",
   });
 
-  // #region Without Constructor
   it.each(invalidTokens)(
     "should throw when the provided General JSON Web Signature Token is invalid.",
     async (token) => {
@@ -430,6 +416,19 @@ describe("deserialize()", () => {
       );
 
       await expect(deserialize(unencodedProtectedAttachedTokenWithoutDot, { detachedPayload })).rejects.toThrow(error);
+    },
+  );
+
+  it.each(invalidHeaderConstructors)(
+    'should throw when the provided General JSON Web Signature Deserialize Option "HeaderConstructor" is invalid.',
+    async (HeaderConstructor) => {
+      const error = new TypeError(
+        'The provided General JSON Web Signature Deserialize Option "HeaderConstructor" is invalid.',
+      );
+
+      await expect(deserialize(unencodedProtectedAttachedTokenWithoutDot, { HeaderConstructor })).rejects.toThrow(
+        error,
+      );
     },
   );
 
@@ -515,11 +514,14 @@ describe("deserialize()", () => {
 
   it("should return the deserialized General JSON Web Signature from an Unencoded Protected Attached Token without a dot.", async () => {
     await expect(
-      deserialize(unencodedProtectedAttachedTokenWithoutDot, { signatures: [{ jsonWebKey }] }),
+      deserialize(unencodedProtectedAttachedTokenWithoutDot, {
+        HeaderConstructor: CustomJsonWebSignatureHeader,
+        signatures: [{ jsonWebKey }],
+      }),
     ).resolves.toStrictEqual<GeneralJsonWebSignature>({
       headers: [
         {
-          header: new JsonWebSignatureHeader(unencodedProtectedHeader as JsonWebSignatureHeaderParameters),
+          header: new CustomJsonWebSignatureHeader(unencodedProtectedHeader as JsonWebSignatureHeaderParameters),
           protectedHeader: unencodedProtectedHeader,
           unprotectedHeader: null,
         },
@@ -881,547 +883,4 @@ describe("deserialize()", () => {
       payload: payloadWithoutDot,
     });
   });
-  // #endregion
-
-  // #region With Constructor
-  it.each(invalidHeaderConstructors)(
-    "should throw when the provided JSON Web Signature Header Constructor is invalid.",
-    async (HeaderConstructor) => {
-      await expect(deserialize(HeaderConstructor, unencodedProtectedAttachedTokenWithoutDot)).rejects.toThrow(
-        expect.any(Error),
-      );
-    },
-  );
-
-  it("should throw when the provided JSON Web Signature Header Constructor is not a JOSE Header child class.", async () => {
-    const error = new TypeError("The provided JOSE Header Constructor is invalid.");
-    await expect(deserialize(Buffer as any, unencodedProtectedAttachedTokenWithoutDot)).rejects.toThrow(error);
-  });
-
-  it.each(invalidHeaderConstructorsWithOptions)(
-    "should throw when the provided JSON Web Signature Header Constructor is invalid if passing a Deserialize Options object.",
-    async (HeaderConstructor) => {
-      const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-      await expect(
-        deserialize(HeaderConstructor, unencodedProtectedAttachedTokenWithoutDot, { signatures: [{ jsonWebKey }] }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it("should throw when the provided JSON Web Signature Header Constructor is not a JOSE Header child class if passing a Deserialize Options object.", async () => {
-    const error = new TypeError("The provided JOSE Header Constructor is invalid.");
-
-    await expect(
-      deserialize(Buffer as any, unencodedProtectedAttachedTokenWithoutDot, { signatures: [{ jsonWebKey }] }),
-    ).rejects.toThrow(error);
-  });
-
-  it.each(invalidTokens)(
-    "should throw when the provided General JSON Web Signature Token is invalid when passing a Header Constructor.",
-    async (token) => {
-      const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-      await expect(deserialize(CustomJsonWebSignatureHeader, token)).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidDeserializeOptions)(
-    "should throw when the provided General JSON Web Signature Deserialize Options is invalid when passing a Header Constructor.",
-    async (options) => {
-      const error = new TypeError("The provided General JSON Web Signature Deserialize Options is invalid.");
-
-      await expect(
-        deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, options),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidDetachedPayloads)(
-    'should throw when the provided General JSON Web Signature Deserialize Option "detachedPayload" is invalid.',
-    async (detachedPayload) => {
-      const error = new TypeError(
-        'The provided General JSON Web Signature Deserialize Option "detachedPayload" is invalid.',
-      );
-
-      await expect(
-        deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, { detachedPayload }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidSignatures)(
-    'should throw when the provided General JSON Web Signature Deserialize Option "signatures" is invalid.',
-    async (signatures) => {
-      const error = new TypeError(
-        'The provided General JSON Web Signature Deserialize Option "signatures" is invalid.',
-      );
-
-      await expect(
-        deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, { signatures }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidJsonWebKeys)(
-    'should throw when the provided General JSON Web Signature Deserialize Signature Option "jsonWebKey" is invalid.',
-    async (_jsonWebKey) => {
-      const error = new TypeError(
-        'The provided General JSON Web Signature Deserialize Signature Option "jsonWebKey" is invalid.',
-      );
-
-      await expect(
-        deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, {
-          signatures: [{ jsonWebKey: _jsonWebKey }],
-        }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidExpectedAlgorithms)(
-    'should throw when the provided General JSON Web Signature Deserialize Signature Option "expectedDigitalSignatureAlgorithms" is invalid.',
-    async (expectedDigitalSignatureAlgorithms) => {
-      const error = new TypeError(
-        'The provided General JSON Web Signature Deserialize Signature Option "expectedDigitalSignatureAlgorithms" is invalid.',
-      );
-
-      await expect(
-        deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, {
-          signatures: [{ expectedDigitalSignatureAlgorithms }],
-        }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it('should throw when the General JSON Web Signature Deserialize Option "signatures" has length different than the signatures of the General JSON Web Signature Token when passing a Header Constructor.', async () => {
-    const error = new TypeError(
-      'The length of the General JSON Web Signature Deserialize Option "signatures" and the General JSON Web Signature Token Signatures do not match.',
-    );
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, {
-        signatures: [{ jsonWebKey }, { jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when deserializing a Detached General JSON Web Signature Token and not providing a Detached Payload when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError("The JSON Web Signature requires a valid Payload.");
-
-    await expect(deserialize(CustomJsonWebSignatureHeader, unencodedProtectedDetachedTokenWithoutDot)).rejects.toThrow(
-      error,
-    );
-  });
-
-  it("should throw when providing a Detached Payload for a General JSON Web Signature Token that already has a Payload when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature already has a defined Payload.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, {
-        detachedPayload: payloadWithoutDot,
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when the Digital Signature Algorithm of the General JSON Web Signature Token is unexpected when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError('Unexpected Digital Signature Algorithm "HS256".');
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, {
-        signatures: [{ expectedDigitalSignatureAlgorithms: ["HS512"] }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when the provided Signature fails to deserialize the provided General JSON Web Signature Token when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebKeyError(
-      "The provided JSON Web Key cannot be used by the Digital Signature Algorithm.",
-    );
-
-    await expect(deserialize(CustomJsonWebSignatureHeader, wrongSignatureToken)).rejects.toThrow(error);
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Unencoded Protected Attached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedProtectedAttachedTokenWithoutDot, {
-        signatures: [{ jsonWebKey }],
-      }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader(unencodedProtectedHeader as JsonWebSignatureHeaderParameters),
-          protectedHeader: unencodedProtectedHeader,
-          unprotectedHeader: null,
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Protected Attached Token without a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedProtectedAttachedTokenWithoutDot, {
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when deserializing a General JSON Web Signature from an Unencoded Unprotected Attached Token without a dot when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, badUnencodedUnprotectedAttachedTokenWithoutDot, {
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Unprotected Attached Token without a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedUnprotectedAttachedTokenWithoutDot, {
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Unencoded Protected and Unprotected Attached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedFullAttachedTokenWithoutDot, { signatures: [{ jsonWebKey }] }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader({
-            ...unencodedProtectedHeader,
-            ...unprotectedHeader,
-          } as JsonWebSignatureHeaderParameters),
-          protectedHeader: unencodedProtectedHeader,
-          unprotectedHeader,
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it("should throw when deserializing a General JSON Web Signature from an Unencoded Protected and Unprotected Attached Token without a dot when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, badUnencodedFullAttachedTokenWithoutDot, {
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Protected and Unprotected Attached Token without a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedFullAttachedTokenWithoutDot, {
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Unencoded Protected Detached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedProtectedDetachedTokenWithoutDot, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader(unencodedProtectedHeader as JsonWebSignatureHeaderParameters),
-          protectedHeader: unencodedProtectedHeader,
-          unprotectedHeader: null,
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Protected Detached Token without a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedProtectedDetachedTokenWithoutDot, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when deserializing a General JSON Web Signature from an Unencoded Unprotected Detached Token without a dot when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, badUnencodedUnprotectedDetachedTokenWithoutDot, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Unprotected Detached Token without a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedUnprotectedDetachedTokenWithoutDot, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Unencoded Protected and Unprotected Detached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedFullDetachedTokenWithoutDot, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader({
-            ...unencodedProtectedHeader,
-            ...unprotectedHeader,
-          } as JsonWebSignatureHeaderParameters),
-          protectedHeader: unencodedProtectedHeader,
-          unprotectedHeader,
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it("should throw when deserializing a General JSON Web Signature from an Unencoded Protected and Unprotected Detached Token without a dot when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, badUnencodedFullDetachedTokenWithoutDot, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Protected and Unprotected Detached Token without a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedFullDetachedTokenWithoutDot, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Unencoded Protected Detached Token with a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedProtectedDetachedTokenWithDot, {
-        detachedPayload: payloadWithDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader(unencodedProtectedHeader as JsonWebSignatureHeaderParameters),
-          protectedHeader: unencodedProtectedHeader,
-          unprotectedHeader: null,
-        },
-      ],
-      payload: payloadWithDot,
-    });
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Protected Detached Token with a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedProtectedDetachedTokenWithDot, {
-        detachedPayload: payloadWithDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when deserializing a General JSON Web Signature from an Unencoded Unprotected Detached Token with a dot when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, badUnencodedUnprotectedDetachedTokenWithDot, {
-        detachedPayload: payloadWithDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Unprotected Detached Token with a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedUnprotectedDetachedTokenWithDot, {
-        detachedPayload: payloadWithDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Unencoded Protected and Unprotected Detached Token with a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, unencodedFullDetachedTokenWithDot, {
-        detachedPayload: payloadWithDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader({
-            ...unencodedProtectedHeader,
-            ...unprotectedHeader,
-          } as JsonWebSignatureHeaderParameters),
-          protectedHeader: unencodedProtectedHeader,
-          unprotectedHeader,
-        },
-      ],
-      payload: payloadWithDot,
-    });
-  });
-
-  it("should throw when deserializing a General JSON Web Signature from an Unencoded Protected and Unprotected Detached Token with a dot when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, badUnencodedFullDetachedTokenWithDot, {
-        detachedPayload: payloadWithDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it('should throw when deserializing a General JSON Web Signature from an Unencoded Protected and Unprotected Detached Token with a dot that is missing the JOSE Header Parameter "b64" when passing a Header Constructor.', async () => {
-    const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
-
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, missingUnencodedFullDetachedTokenWithDot, {
-        detachedPayload: payloadWithDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Encoded Protected Attached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, encodedProtectedAttachedToken, { signatures: [{ jsonWebKey }] }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader(encodedProtectedHeader as JsonWebSignatureHeaderParameters),
-          protectedHeader: encodedProtectedHeader,
-          unprotectedHeader: null,
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Encoded Unprotected Attached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, encodedUnprotectedAttachedToken, { signatures: [{ jsonWebKey }] }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader({
-            ...encodedProtectedHeader,
-            ...unprotectedHeader,
-          } as JsonWebSignatureHeaderParameters),
-          protectedHeader: null,
-          unprotectedHeader: { ...encodedProtectedHeader, ...unprotectedHeader },
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Encoded Protected and Unprotected Attached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, encodedFullAttachedToken, { signatures: [{ jsonWebKey }] }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader({
-            ...encodedProtectedHeader,
-            ...unprotectedHeader,
-          } as JsonWebSignatureHeaderParameters),
-          protectedHeader: encodedProtectedHeader,
-          unprotectedHeader,
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Encoded Protected Detached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, encodedProtectedDetachedToken, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader(encodedProtectedHeader as JsonWebSignatureHeaderParameters),
-          protectedHeader: encodedProtectedHeader,
-          unprotectedHeader: null,
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Encoded Unprotected Detached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, encodedUnprotectedDetachedToken, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader({
-            ...encodedProtectedHeader,
-            ...unprotectedHeader,
-          } as JsonWebSignatureHeaderParameters),
-          protectedHeader: null,
-          unprotectedHeader: { ...encodedProtectedHeader, ...unprotectedHeader },
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-
-  it("should return the deserialized General JSON Web Signature from an Encoded Protected and Unprotected Detached Token without a dot when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebSignatureHeader, encodedFullDetachedToken, {
-        detachedPayload: payloadWithoutDot,
-        signatures: [{ jsonWebKey }],
-      }),
-    ).resolves.toStrictEqual<GeneralJsonWebSignature>({
-      headers: [
-        {
-          header: new CustomJsonWebSignatureHeader({
-            ...encodedProtectedHeader,
-            ...unprotectedHeader,
-          } as JsonWebSignatureHeaderParameters),
-          protectedHeader: encodedProtectedHeader,
-          unprotectedHeader,
-        },
-      ],
-      payload: payloadWithoutDot,
-    });
-  });
-  // #endregion
 });

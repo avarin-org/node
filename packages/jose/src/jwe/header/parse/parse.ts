@@ -1,6 +1,6 @@
 import { jose } from "../../../jose/index.ts";
-import { JsonWebEncryptionHeader } from "../jsonwebencryption.header.js";
 import type { JsonWebEncryptionHeaderParameters } from "../jsonwebencryption.header.parameters.ts";
+import { JsonWebEncryptionHeader } from "../jsonwebencryption.header.ts";
 
 /**
  * Parses the provided stringified JSON Web Encryption Header Parameters into a JSON Web Encryption Header.

@@ -1,9 +1,9 @@
 import { KEY_MANAGEMENT_BACKEND_REGISTRY } from "../../jwa/jwe/alg/key-management.backend.registry.ts";
 import { KeyManagementBackend } from "../../jwa/jwe/alg/key-management.backend.ts";
-import { ContentEncryptionBackend } from "../../jwa/jwe/enc/content-encryption.backend.js";
 import { CONTENT_ENCRYPTION_BACKEND_REGISTRY } from "../../jwa/jwe/enc/content-encryption.backend.registry.ts";
-import { CompressionBackend } from "../../jwa/jwe/zip/compression.backend.js";
+import { ContentEncryptionBackend } from "../../jwa/jwe/enc/content-encryption.backend.ts";
 import { COMPRESSION_BACKEND_REGISTRY } from "../../jwa/jwe/zip/compression.backend.registry.ts";
+import { CompressionBackend } from "../../jwa/jwe/zip/compression.backend.ts";
 
 /**
  * Registers the provided Key Management Backend into the Registry.

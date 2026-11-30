@@ -15,8 +15,7 @@ interface GeneralJsonWebSignatureMethods {
   /**
    * Deserializes the provided General JSON Web Signature Token.
    *
-   * @param tokenOrHeaderConstructor General JSON Web Signature Token or JSON Web Signature Header Constructor.
-   * @param tokenOrOptions General JSON Web Signature Token or General JSON Web Signature deserialize options.
+   * @param token General JSON Web Signature Token.
    * @param options General JSON Web Signature deserialize options.
    * @returns General JSON Web Signature.
    * @throws {InvalidJoseHeaderError} The JSON Web Signature Header of the provided General JSON Web Signature Token is

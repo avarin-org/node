@@ -1,4 +1,4 @@
-import { claims } from "./claims/index.js";
+import { claims } from "./claims/index.ts";
 import { encrypted } from "./serializations/encrypted/index.ts";
 import { signed } from "./serializations/signed/index.ts";
 

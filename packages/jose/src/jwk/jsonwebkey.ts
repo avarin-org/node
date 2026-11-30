@@ -4,8 +4,8 @@ import { Objects } from "@avarin/primitives/objects";
 import { Strings } from "@avarin/primitives/strings";
 
 import { InvalidJsonWebKeyError } from "../errors/invalid-jsonwebkey.error.ts";
-import { KeyTypeBackend } from "../jwa/jwk/key-type.backend.js";
 import { KEY_TYPE_BACKEND_REGISTRY } from "../jwa/jwk/key-type.backend.registry.ts";
+import { KeyTypeBackend } from "../jwa/jwk/key-type.backend.ts";
 import type { JsonWebKeyParameters } from "./jsonwebkey.parameters.ts";
 
 /**

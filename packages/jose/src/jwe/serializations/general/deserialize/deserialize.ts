@@ -34,6 +34,14 @@ function validateOptions(options: DeserializeOptions, recipients: GeneralJsonWeb
     throw new TypeError('The provided General JSON Web Encryption Deserialize Option "detachedCiphertext" is invalid.');
   }
 
+  if (
+    "HeaderConstructor" in options &&
+    (!Functions.isClass(options.HeaderConstructor) ||
+      !(options.HeaderConstructor.prototype instanceof JsonWebEncryptionHeader))
+  ) {
+    throw new TypeError('The provided General JSON Web Encryption Deserialize Option "HeaderConstructor" is invalid.');
+  }
+
   if ("recipients" in options) {
     if (
       !Array.isArray(options.recipients) ||
@@ -143,62 +151,10 @@ function validateExpectedAlgorithms(
  *   Encryption Token.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function deserialize(
-  token: GeneralJsonWebEncryptionToken,
-  options?: DeserializeOptions,
-): Promise<GeneralJsonWebEncryption>;
-
-/**
- * Deserializes the provided General JSON Web Encryption Token.
- *
- * @param HeaderConstructor JSON Web Encryption Header Constructor.
- * @param token General JSON Web Encryption Token.
- * @param options General JSON Web Encryption deserialize options.
- * @returns General JSON Web Encryption.
- * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided General JSON Web Encryption Token is
- *   invalid.
- * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the General JSON Web Encryption.
- * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the General JSON Web
- *   Encryption Token.
- * @throws {TypeError} One of the provided arguments is invalid.
- */
-export async function deserialize<T extends JsonWebEncryptionHeader>(
-  HeaderConstructor: Constructor<T>,
-  token: GeneralJsonWebEncryptionToken,
-  options?: DeserializeOptions,
-): Promise<GeneralJsonWebEncryption<T>>;
-
-/**
- * Deserializes the provided General JSON Web Encryption Token.
- *
- * @param tokenOrHeaderConstructor General JSON Web Encryption Token or JSON Web Encryption Header Constructor.
- * @param tokenOrOptions General JSON Web Encryption Token or General JSON Web Encryption deserialize options.
- * @param options General JSON Web Encryption deserialize options.
- * @returns General JSON Web Encryption.
- * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided General JSON Web Encryption Token is
- *   invalid.
- * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the General JSON Web Encryption.
- * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the General JSON Web
- *   Encryption Token.
- * @throws {TypeError} One of the provided arguments is invalid.
- */
 export async function deserialize<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader>(
-  tokenOrHeaderConstructor: GeneralJsonWebEncryptionToken | Constructor<T>,
-  tokenOrOptions?: GeneralJsonWebEncryptionToken | DeserializeOptions,
-  options: DeserializeOptions = {},
+  token: GeneralJsonWebEncryptionToken,
+  options: DeserializeOptions<T> = {},
 ): Promise<GeneralJsonWebEncryption<T>> {
-  const HeaderConstructor = (
-    Functions.isClass(tokenOrHeaderConstructor) ? tokenOrHeaderConstructor : JsonWebEncryptionHeader
-  ) as Constructor<T>;
-
-  const token = Functions.isClass(tokenOrHeaderConstructor)
-    ? (tokenOrOptions as GeneralJsonWebEncryptionToken)
-    : tokenOrHeaderConstructor;
-
-  if (arguments.length === 2 && !Functions.isClass(tokenOrHeaderConstructor)) {
-    options = tokenOrOptions as DeserializeOptions;
-  }
-
   let {
     additionalAuthenticatedData,
     authenticationTag,
@@ -231,6 +187,8 @@ export async function deserialize<T extends JsonWebEncryptionHeader = JsonWebEnc
     recipientsPromises.push(
       (async (): Promise<GeneralJsonWebEncryptionRecipient<T>> => {
         const { encryptedKey, joseHeader, recipientUnprotectedHeader } = recipients[i]!;
+        const HeaderConstructor = (options.HeaderConstructor ?? JsonWebEncryptionHeader) as Constructor<T>;
+
         const header = await jose.header.create(HeaderConstructor, joseHeader);
 
         const recipientOptions = options.recipients?.[i] ?? {};

@@ -12,7 +12,7 @@ import { deserialize } from "./deserialize.ts";
 
 class CustomJsonWebEncryptionHeader extends JsonWebEncryptionHeader {}
 
-const invalidHeaderConstructors: any[] = [
+const invalidTokens: any[] = [
   undefined,
   null,
   true,
@@ -20,25 +20,12 @@ const invalidHeaderConstructors: any[] = [
   1.2,
   1n,
   Symbol("a"),
+  Buffer,
   Buffer.alloc(1),
   () => 1,
   {},
   [],
-];
-
-const invalidHeaderConstructorsWithOptions: any[] = [
-  undefined,
-  null,
-  true,
-  1,
-  1.2,
-  1n,
-  "a",
-  Symbol("a"),
-  Buffer.alloc(1),
-  () => 1,
-  {},
-  [],
+  "",
 ];
 
 const invalidDeserializeOptions: any[] = [
@@ -102,7 +89,7 @@ const invalidDetachedCiphertexts: any[] = [
   Buffer.alloc(0),
 ];
 
-const invalidTokens: any[] = [
+const invalidHeaderConstructors: any[] = [
   undefined,
   null,
   true,
@@ -110,12 +97,12 @@ const invalidTokens: any[] = [
   1.2,
   1n,
   Symbol("a"),
-  Buffer,
   Buffer.alloc(1),
   () => 1,
   {},
   [],
-  "",
+  Buffer,
+  JsonWebEncryptionHeader,
 ];
 
 describe("deserialize()", () => {
@@ -189,7 +176,11 @@ describe("deserialize()", () => {
 
   const jsonWebKey = new JsonWebKey<OctetSequenceJsonWebKeyParameters>({ k: "GawgguFyGrWKav7AX4VKUg", kty: "oct" });
 
-  // #region Without Constructor
+  it.each(invalidTokens)("should throw when the provided JSON Web Encryption is invalid.", async (token) => {
+    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
+    await expect(deserialize(token)).rejects.toThrow(error);
+  });
+
   it.each(invalidDeserializeOptions)(
     "should throw when the provided Compact JSON Web Encryption Deserialize Options is invalid.",
     async (options) => {
@@ -253,10 +244,16 @@ describe("deserialize()", () => {
     },
   );
 
-  it.each(invalidTokens)("should throw when the provided JSON Web Encryption is invalid.", async (token) => {
-    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
-    await expect(deserialize(token)).rejects.toThrow(error);
-  });
+  it.each(invalidHeaderConstructors)(
+    'should throw when the provided Compact JSON Web Encryption Deserialize Option "HeaderConstructor" is invalid.',
+    async (HeaderConstructor) => {
+      const error = new TypeError(
+        'The provided Compact JSON Web Encryption Deserialize Option "HeaderConstructor" is invalid.',
+      );
+
+      await expect(deserialize(detachedToken, { HeaderConstructor })).rejects.toThrow(error);
+    },
+  );
 
   it("should throw when deserializing a Detached Compact JSON Web Encryption Token and not providing a Detached Ciphertext.", async () => {
     const error = new InvalidJsonWebEncryptionError("The JSON Web Encryption requires a valid Ciphertext.");
@@ -318,9 +315,13 @@ describe("deserialize()", () => {
 
   it("should return the deserialized Compact JSON Web Encryption from a Detached Compact JSON Web Encryption Token.", async () => {
     await expect(
-      deserialize(detachedToken, { detachedCiphertext: ciphertext, jsonWebKey }),
+      deserialize(detachedToken, {
+        HeaderConstructor: CustomJsonWebEncryptionHeader,
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
     ).resolves.toStrictEqual<CompactJsonWebEncryption>({
-      header: new JsonWebEncryptionHeader(protectedHeader),
+      header: new CustomJsonWebEncryptionHeader(protectedHeader),
       plaintext,
     });
   });
@@ -339,219 +340,4 @@ describe("deserialize()", () => {
       plaintext,
     });
   });
-  // #endregion
-
-  // #region With Constructor
-  it.each(invalidHeaderConstructors)(
-    "should throw when the provided JSON Web Encryption Header Constructor is invalid.",
-    async (HeaderConstructor) => {
-      await expect(deserialize(HeaderConstructor, attachedToken)).rejects.toThrow(expect.any(Error));
-    },
-  );
-
-  it("should throw when the provided JSON Web Encryption Header Constructor is not a JOSE Header child class.", async () => {
-    const error = new TypeError("The provided JOSE Header Constructor is invalid.");
-    await expect(deserialize(Buffer as any, attachedToken)).rejects.toThrow(error);
-  });
-
-  it.each(invalidHeaderConstructorsWithOptions)(
-    "should throw when the provided JSON Web Encryption Header Constructor is invalid if passing a Deserialize Options object.",
-    async (HeaderConstructor) => {
-      const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
-      await expect(deserialize(HeaderConstructor, attachedToken, { jsonWebKey })).rejects.toThrow(error);
-    },
-  );
-
-  it("should throw when the provided JSON Web Encryption Header Constructor is not a JOSE Header child class if passing a Deserialize Options object.", async () => {
-    const error = new TypeError("The provided JOSE Header Constructor is invalid.");
-    await expect(deserialize(Buffer as any, attachedToken, { jsonWebKey })).rejects.toThrow(error);
-  });
-
-  it.each(invalidDeserializeOptions)(
-    "should throw when the provided Compact JSON Web Encryption Deserialize Options is invalid when passing a Header Constructor.",
-    async (options) => {
-      const error = new TypeError("The provided Compact JSON Web Encryption Deserialize Options is invalid.");
-      await expect(deserialize(CustomJsonWebEncryptionHeader, attachedToken, options)).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidJsonWebKeys)(
-    'should throw when the provided Compact JSON Web Encryption Deserialize Option "jsonWebKey" is invalid when passing a Header Constructor.',
-    async (_jsonWebKey) => {
-      const error = new TypeError(
-        'The provided Compact JSON Web Encryption Deserialize Option "jsonWebKey" is invalid.',
-      );
-
-      await expect(
-        deserialize(CustomJsonWebEncryptionHeader, attachedToken, { jsonWebKey: _jsonWebKey }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidExpectedAlgorithms)(
-    'should throw when the provided Compact JSON Web Encryption Deserialize Option "expectedKeyManagementAlgorithms" is invalid when passing a Header Constructor.',
-    async (expectedKeyManagementAlgorithms) => {
-      const error = new TypeError(
-        'The provided Compact JSON Web Encryption Deserialize Option "expectedKeyManagementAlgorithms" is invalid.',
-      );
-
-      await expect(
-        deserialize(CustomJsonWebEncryptionHeader, attachedToken, { expectedKeyManagementAlgorithms }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidExpectedAlgorithms)(
-    'should throw when the provided Compact JSON Web Encryption Deserialize Option "expectedContentEncryptionAlgorithms" is invalid when passing a Header Constructor.',
-    async (expectedContentEncryptionAlgorithms) => {
-      const error = new TypeError(
-        'The provided Compact JSON Web Encryption Deserialize Option "expectedContentEncryptionAlgorithms" is invalid.',
-      );
-
-      await expect(
-        deserialize(CustomJsonWebEncryptionHeader, attachedToken, { expectedContentEncryptionAlgorithms }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidExpectedAlgorithms)(
-    'should throw when the provided Compact JSON Web Encryption Deserialize Option "expectedCompressionAlgorithms" is invalid when passing a Header Constructor.',
-    async (expectedCompressionAlgorithms) => {
-      const error = new TypeError(
-        'The provided Compact JSON Web Encryption Deserialize Option "expectedCompressionAlgorithms" is invalid.',
-      );
-
-      await expect(
-        deserialize(CustomJsonWebEncryptionHeader, attachedToken, { expectedCompressionAlgorithms }),
-      ).rejects.toThrow(error);
-    },
-  );
-
-  it.each(invalidDetachedCiphertexts)(
-    'should throw when the provided Compact JSON Web Encryption Deserialize Option "detachedCiphertext" is invalid when passing a Header Constructor.',
-    async (detachedCiphertext) => {
-      const error = new TypeError(
-        'The provided Compact JSON Web Encryption Deserialize Option "detachedCiphertext" is invalid.',
-      );
-
-      await expect(deserialize(CustomJsonWebEncryptionHeader, detachedToken, { detachedCiphertext })).rejects.toThrow(
-        error,
-      );
-    },
-  );
-
-  it.each(invalidTokens)(
-    "should throw when the provided JSON Web Encryption is invalid when passing a Header Constructor.",
-    async (token) => {
-      const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
-      await expect(deserialize(CustomJsonWebEncryptionHeader, token)).rejects.toThrow(error);
-    },
-  );
-
-  it("should throw when deserializing a Detached Compact JSON Web Encryption Token and not providing a Detached Ciphertext when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError("The JSON Web Encryption requires a valid Ciphertext.");
-    await expect(deserialize(CustomJsonWebEncryptionHeader, detachedToken)).rejects.toThrow(error);
-  });
-
-  it("should throw when providing a Detached Ciphertext for a Compact JSON Web Encryption Token that already has a Ciphertext when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError(
-      "The provided JSON Web Encryption already has a defined Ciphertext.",
-    );
-
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, attachedToken, { detachedCiphertext: ciphertext }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when the JSON Web Encryption Key Management Algorithm of the Compact JSON Web Encryption Token is unexpected when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError('Unexpected Key Management Algorithm "A128KW".');
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, attachedToken, { expectedKeyManagementAlgorithms: ["A256KW"] }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when the JSON Web Encryption Content Encryption Algorithm of the Compact JSON Web Encryption Token is unexpected when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError('Unexpected Content Encryption Algorithm "A128CBC-HS256".');
-
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, attachedToken, {
-        expectedContentEncryptionAlgorithms: ["A256CBC-HS512"],
-      }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when the JSON Web Encryption Compression Algorithm of the Compact JSON Web Encryption Token is unexpected when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError('Unexpected Compression Algorithm "".');
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, attachedToken, { expectedCompressionAlgorithms: ["DEF"] }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when the provided Encrypted Key fails to deserialize the provided Compact JSON Web Encryption Token when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
-    await expect(deserialize(CustomJsonWebEncryptionHeader, wrongEncryptedKeyToken, { jsonWebKey })).rejects.toThrow(
-      error,
-    );
-  });
-
-  it("should throw when the provided Initialization Vector fails to deserialize the provided Compact JSON Web Encryption Token when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, wrongInitializationVectorToken, { jsonWebKey }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should throw when the provided Ciphertext fails to deserialize the provided Compact JSON Web Encryption Token when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
-    await expect(deserialize(CustomJsonWebEncryptionHeader, wrongCiphertextToken, { jsonWebKey })).rejects.toThrow(
-      error,
-    );
-  });
-
-  it("should throw when the provided Authentication Tag fails to deserialize the provided Compact JSON Web Encryption Token when passing a Header Constructor.", async () => {
-    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, wrongAuthenticationTagToken, { jsonWebKey }),
-    ).rejects.toThrow(error);
-  });
-
-  it("should return the deserialized Compact JSON Web Encryption from an Attached Compact JSON Web Encryption Token when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, attachedToken, { jsonWebKey }),
-    ).resolves.toStrictEqual<CompactJsonWebEncryption>({
-      header: new CustomJsonWebEncryptionHeader(protectedHeader),
-      plaintext,
-    });
-  });
-
-  it("should return the deserialized Compact JSON Web Encryption from a Detached Compact JSON Web Encryption Token when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, detachedToken, { detachedCiphertext: ciphertext, jsonWebKey }),
-    ).resolves.toStrictEqual<CompactJsonWebEncryption>({
-      header: new CustomJsonWebEncryptionHeader(protectedHeader),
-      plaintext,
-    });
-  });
-
-  it("should return the deserialized Compact JSON Web Encryption from a Compressed Attached Compact JSON Web Encryption Token when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, compressedAttachedToken, { jsonWebKey }),
-    ).resolves.toStrictEqual<CompactJsonWebEncryption>({
-      header: new CustomJsonWebEncryptionHeader(protectedCompressedHeader),
-      plaintext,
-    });
-  });
-
-  it("should return the deserialized Compact JSON Web Encryption from a Compressed Detached Compact JSON Web Encryption Token when passing a Header Constructor.", async () => {
-    await expect(
-      deserialize(CustomJsonWebEncryptionHeader, compressedDetachedToken, {
-        detachedCiphertext: compressedCiphertext,
-        jsonWebKey,
-      }),
-    ).resolves.toStrictEqual<CompactJsonWebEncryption>({
-      header: new CustomJsonWebEncryptionHeader(protectedCompressedHeader),
-      plaintext,
-    });
-  });
-  // #endregion
 });

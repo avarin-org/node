@@ -16,15 +16,10 @@ interface EncryptedJsonWebTokenMethods {
   /**
    * Deserializes the provided Encrypted JSON Web Token.
    *
-   * @param tokenOrClaimsConstructorOrHeaderConstructor Encrypted JSON Web Token or JSON Web Token Claims Constructor or
-   *   JSON Web Encryption Header Constructor.
-   * @param optionsOrTokenOrHeaderConstructor Encrypted JSON Web Token deserialize options or Encrypted JSON Web Token
-   *   or JSON Web Encryption Header Constructor.
-   * @param optionsOrToken Encrypted JSON Web Token deserialize options or Encrypted JSON Web Token.
+   * @param token Encrypted JSON Web Token.
    * @param options Encrypted JSON Web Token deserialize options.
    * @returns Encrypted JSON Web Token.
    * @throws {InvalidJsonWebTokenError} Failed to deserialize the Encrypted JSON Web Token.
-   * @throws {TypeError} One of the provided arguments is invalid.
    */
   readonly deserialize: typeof deserialize;
 

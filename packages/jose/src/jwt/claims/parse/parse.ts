@@ -2,10 +2,10 @@ import { Functions } from "@avarin/primitives/functions";
 import { JSON } from "@avarin/primitives/json";
 import type { Constructor } from "@avarin/primitives/types";
 
-import { InvalidJsonWebTokenClaimsError } from "../../../errors/invalid-jsonwebtoken-claims.error.js";
+import { InvalidJsonWebTokenClaimsError } from "../../../errors/invalid-jsonwebtoken-claims.error.ts";
 import { create } from "../create/create.ts";
-import { JsonWebTokenClaims } from "../jsonwebtoken.claims.js";
 import type { JsonWebTokenClaimsParameters } from "../jsonwebtoken.claims.parameters.ts";
+import { JsonWebTokenClaims } from "../jsonwebtoken.claims.ts";
 
 /**
  * Parses the provided stringified JSON Web Token Claims Parameters into a JSON Web Token Claims.

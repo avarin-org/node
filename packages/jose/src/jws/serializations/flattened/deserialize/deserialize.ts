@@ -9,12 +9,12 @@ import { jose } from "../../../../jose/index.ts";
 import type { DigitalSignatureAlgorithm } from "../../../../jwa/jws/digital-signature-algorithm.type.ts";
 import { DIGITAL_SIGNATURE_BACKEND_REGISTRY } from "../../../../jwa/jws/digital-signature.backend.registry.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
-import { JsonWebSignatureHeader } from "../../../header/jsonwebsignature.header.js";
 import type { JsonWebSignatureHeaderParameters } from "../../../header/jsonwebsignature.header.parameters.ts";
-import type { DeserializeOptions } from "../../compact/deserialize/deserialize.options.ts";
+import { JsonWebSignatureHeader } from "../../../header/jsonwebsignature.header.ts";
 import { decode } from "../decode/decode.ts";
 import type { FlattenedJsonWebSignatureToken } from "../flattened.jsonwebsignature.token.ts";
 import type { FlattenedJsonWebSignature } from "../flattened.jsonwebsignature.ts";
+import type { DeserializeOptions } from "./deserialize.options.ts";
 
 function validateOptions(options: DeserializeOptions): void {
   if (!Objects.isPlain(options)) {
@@ -43,6 +43,14 @@ function validateOptions(options: DeserializeOptions): void {
     (!Buffer.isBuffer(options.detachedPayload) || options.detachedPayload.byteLength === 0)
   ) {
     throw new TypeError('The provided Flattened JSON Web Signature Deserialize Option "detachedPayload" is invalid.');
+  }
+
+  if (
+    "HeaderConstructor" in options &&
+    (!Functions.isClass(options.HeaderConstructor) ||
+      !(options.HeaderConstructor.prototype instanceof JsonWebSignatureHeader))
+  ) {
+    throw new TypeError('The provided Flattened JSON Web Signature Deserialize Option "HeaderConstructor" is invalid.');
   }
 }
 
@@ -81,68 +89,16 @@ function validateExpectedAlgorithms(
  * @throws {InvalidJsonWebSignatureError} Failed to deserialize the Flattened JSON Web Signature.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function deserialize(
-  token: FlattenedJsonWebSignatureToken,
-  options?: DeserializeOptions,
-): Promise<FlattenedJsonWebSignature>;
-
-/**
- * Deserializes the provided Flattened JSON Web Signature Token.
- *
- * @param HeaderConstructor JSON Web Signature Header Constructor.
- * @param token Flattened JSON Web Signature Token.
- * @param options Flattened JSON Web Signature deserialize options.
- * @returns Flattened JSON Web Signature.
- * @throws {InvalidJoseHeaderError} The JSON Web Signature Header of the provided Flattened JSON Web Signature Token is
- *   invalid.
- * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the Flattened JSON Web
- *   Signature Token.
- * @throws {InvalidJsonWebSignatureError} Failed to deserialize the Flattened JSON Web Signature.
- * @throws {TypeError} One of the provided arguments is invalid.
- */
-export async function deserialize<T extends JsonWebSignatureHeader>(
-  HeaderConstructor: Constructor<T>,
-  token: FlattenedJsonWebSignatureToken,
-  options?: DeserializeOptions,
-): Promise<FlattenedJsonWebSignature<T>>;
-
-/**
- * Deserializes the provided Flattened JSON Web Signature Token.
- *
- * @param tokenOrHeaderConstructor Flattened JSON Web Signature Token or JSON Web Signature Header Constructor.
- * @param tokenOrOptions Flattened JSON Web Signature Token or Flattened JSON Web Signature deserialize options.
- * @param options Flattened JSON Web Signature deserialize options.
- * @returns Flattened JSON Web Signature.
- * @throws {InvalidJoseHeaderError} The JSON Web Signature Header of the provided Flattened JSON Web Signature Token is
- *   invalid.
- * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the Flattened JSON Web
- *   Signature Token.
- * @throws {InvalidJsonWebSignatureError} Failed to deserialize the Flattened JSON Web Signature.
- * @throws {TypeError} One of the provided arguments is invalid.
- */
 export async function deserialize<T extends JsonWebSignatureHeader = JsonWebSignatureHeader>(
-  tokenOrHeaderConstructor: FlattenedJsonWebSignatureToken | Constructor<T>,
-  tokenOrOptions?: FlattenedJsonWebSignatureToken | DeserializeOptions,
-  options: DeserializeOptions = {},
+  token: FlattenedJsonWebSignatureToken,
+  options: DeserializeOptions<T> = {},
 ): Promise<FlattenedJsonWebSignature<T>> {
-  const HeaderConstructor = (
-    Functions.isClass(tokenOrHeaderConstructor) ? tokenOrHeaderConstructor : JsonWebSignatureHeader
-  ) as Constructor<T>;
-
-  const token = Functions.isClass(tokenOrHeaderConstructor)
-    ? (tokenOrOptions as FlattenedJsonWebSignatureToken)
-    : tokenOrHeaderConstructor;
-
-  if (arguments.length === 2 && !Functions.isClass(tokenOrHeaderConstructor)) {
-    options = tokenOrOptions as DeserializeOptions;
-  }
-
-  validateOptions(options);
-
   let { joseHeader, payload, protectedHeader, signature, unprotectedHeader } = decode(token);
 
+  validateOptions(options);
   validateDetachedPayload(payload, options.detachedPayload);
 
+  const HeaderConstructor = (options.HeaderConstructor ?? JsonWebSignatureHeader) as Constructor<T>;
   const header = await jose.header.create(HeaderConstructor, joseHeader);
 
   if (options.jsonWebKey === null || options.jsonWebKey instanceof JsonWebKey) {

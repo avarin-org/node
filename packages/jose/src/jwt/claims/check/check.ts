@@ -1,7 +1,7 @@
 import { Functions } from "@avarin/primitives/functions";
 import type { Constructor } from "@avarin/primitives/types";
 
-import { JsonWebTokenClaims } from "../jsonwebtoken.claims.js";
+import { JsonWebTokenClaims } from "../jsonwebtoken.claims.ts";
 
 /**
  * Checks if the provided data is a valid JSON Web Token Claims Parameters object.

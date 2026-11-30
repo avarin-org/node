@@ -1,6 +1,6 @@
 import { jose } from "../../../jose/index.ts";
-import { JsonWebSignatureHeader } from "../jsonwebsignature.header.js";
 import type { JsonWebSignatureHeaderParameters } from "../jsonwebsignature.header.parameters.ts";
+import { JsonWebSignatureHeader } from "../jsonwebsignature.header.ts";
 
 /**
  * Parses the provided stringified JSON Web Signature Header Parameters into a JSON Web Signature Header.

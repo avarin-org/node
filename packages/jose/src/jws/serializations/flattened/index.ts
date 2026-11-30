@@ -15,8 +15,7 @@ interface FlattenedJsonWebSignatureMethods {
   /**
    * Deserializes the provided Flattened JSON Web Signature Token.
    *
-   * @param tokenOrHeaderConstructor Flattened JSON Web Signature Token or JSON Web Signature Header Constructor.
-   * @param tokenOrOptions Flattened JSON Web Signature Token or Flattened JSON Web Signature deserialize options.
+   * @param token Flattened JSON Web Signature Token.
    * @param options Flattened JSON Web Signature deserialize options.
    * @returns Flattened JSON Web Signature.
    * @throws {InvalidJoseHeaderError} The JSON Web Signature Header of the provided Flattened JSON Web Signature Token

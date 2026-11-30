@@ -15,8 +15,7 @@ interface FlattenedJsonWebEncryptionMethods {
   /**
    * Deserializes the provided Flattened JSON Web Encryption Token.
    *
-   * @param tokenOrHeaderConstructor Flattened JSON Web Encryption Token or JSON Web Encryption Header Constructor.
-   * @param tokenOrOptions Flattened JSON Web Encryption Token or Flattened JSON Web Encryption deserialize options.
+   * @param token Flattened JSON Web Encryption Token.
    * @param options Flattened JSON Web Encryption deserialize options.
    * @returns Flattened JSON Web Encryption.
    * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided Flattened JSON Web Encryption Token
