@@ -6,7 +6,7 @@ import type { JsonWebSignatureHeader } from "../../header/jsonwebsignature.heade
 /**
  * General JSON Web Signature Parsed Headers.
  */
-export interface GeneralJsonWebSignatureParsedHeaders {
+export interface GeneralJsonWebSignatureParsedHeaders<T extends JsonWebSignatureHeader = JsonWebSignatureHeader> {
   /**
    * JSON Web Signature Protected Header.
    */
@@ -20,7 +20,7 @@ export interface GeneralJsonWebSignatureParsedHeaders {
   /**
    * JSON Web Signature Header.
    */
-  readonly header: JsonWebSignatureHeader;
+  readonly header: T;
 }
 
 /**
@@ -28,7 +28,7 @@ export interface GeneralJsonWebSignatureParsedHeaders {
  *
  * @see {@link https://www.rfc-editor.org/rfc/rfc7515.html#section-7.2.1|RFC 7515 General JWS JSON Serialization Syntax}
  */
-export interface GeneralJsonWebSignature {
+export interface GeneralJsonWebSignature<T extends JsonWebSignatureHeader = JsonWebSignatureHeader> {
   /**
    * JSON Web Signature Payload.
    */
@@ -37,5 +37,5 @@ export interface GeneralJsonWebSignature {
   /**
    * JSON Web Signature Headers.
    */
-  readonly headers: GeneralJsonWebSignatureParsedHeaders[];
+  readonly headers: GeneralJsonWebSignatureParsedHeaders<T>[];
 }

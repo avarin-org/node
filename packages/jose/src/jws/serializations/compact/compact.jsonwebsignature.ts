@@ -7,7 +7,7 @@ import type { JsonWebSignatureHeader } from "../../header/jsonwebsignature.heade
  *
  * @see {@link https://www.rfc-editor.org/rfc/rfc7515.html#section-7.1|RFC 7515 JWS Compact Serialization}
  */
-export interface CompactJsonWebSignature {
+export interface CompactJsonWebSignature<T extends JsonWebSignatureHeader = JsonWebSignatureHeader> {
   /**
    * JSON Web Signature Payload.
    */
@@ -16,5 +16,5 @@ export interface CompactJsonWebSignature {
   /**
    * JSON Web Signature Protected Header.
    */
-  readonly header: JsonWebSignatureHeader;
+  readonly header: T;
 }

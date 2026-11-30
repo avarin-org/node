@@ -8,7 +8,7 @@ import type { JsonWebSignatureHeader } from "../../header/jsonwebsignature.heade
  *
  * @see {@link https://www.rfc-editor.org/rfc/rfc7515.html#section-7.2.2|RFC 7515 Flattened JWS JSON Serialization Syntax}
  */
-export interface FlattenedJsonWebSignature {
+export interface FlattenedJsonWebSignature<T extends JsonWebSignatureHeader = JsonWebSignatureHeader> {
   /**
    * JSON Web Signature Payload.
    */
@@ -17,7 +17,7 @@ export interface FlattenedJsonWebSignature {
   /**
    * JSON Web Signature Header.
    */
-  readonly header: JsonWebSignatureHeader;
+  readonly header: T;
 
   /**
    * JSON Web Signature Protected Header.

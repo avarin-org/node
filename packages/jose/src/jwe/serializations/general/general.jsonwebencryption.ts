@@ -6,11 +6,11 @@ import type { JsonWebEncryptionHeader } from "../../header/jsonwebencryption.hea
 /**
  * General JSON Web Encryption Recipient.
  */
-export interface GeneralJsonWebEncryptionRecipient {
+export interface GeneralJsonWebEncryptionRecipient<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader> {
   /**
    * JSON Web Encryption Header.
    */
-  readonly header: JsonWebEncryptionHeader;
+  readonly header: T;
 
   /**
    * JSON Web Encryption Recipient Unprotected Header.
@@ -23,7 +23,7 @@ export interface GeneralJsonWebEncryptionRecipient {
  *
  * @see {@link https://www.rfc-editor.org/rfc/rfc7516.html#section-7.2.1|RFC 7516 General JWE JSON Serialization Syntax}
  */
-export interface GeneralJsonWebEncryption {
+export interface GeneralJsonWebEncryption<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader> {
   /**
    * JSON Web Encryption Plaintext.
    */
@@ -42,5 +42,5 @@ export interface GeneralJsonWebEncryption {
   /**
    * JSON Web Encryption Recipients.
    */
-  readonly recipients: GeneralJsonWebEncryptionRecipient[];
+  readonly recipients: GeneralJsonWebEncryptionRecipient<T>[];
 }

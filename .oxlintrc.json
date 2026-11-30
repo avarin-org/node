@@ -96,6 +96,7 @@
     "vitest/max-expects": "allow",
     "vitest/no-hooks": "allow",
     "vitest/no-importing-vitest-globals": "allow",
+    "vitest/prefer-called-times": "allow",
     "vitest/prefer-expect-assertions": "allow",
     "vitest/prefer-importing-vitest-globals": "allow",
     "vitest/prefer-lowercase-title": "allow",

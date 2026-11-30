@@ -1,13 +1,16 @@
 import { Buffer } from "node:buffer";
 
+import { Functions } from "@avarin/primitives/functions";
 import { Objects } from "@avarin/primitives/objects";
+import type { Constructor } from "@avarin/primitives/types";
 
 import { InvalidJsonWebSignatureError } from "../../../../errors/invalid-jsonwebsignature.error.ts";
+import { jose } from "../../../../jose/index.ts";
 import type { DigitalSignatureAlgorithm } from "../../../../jwa/jws/digital-signature-algorithm.type.ts";
 import { DIGITAL_SIGNATURE_BACKEND_REGISTRY } from "../../../../jwa/jws/digital-signature.backend.registry.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
-import { header as jwsHeader } from "../../../header/index.ts";
 import type { JsonWebSignatureHeaderParameters } from "../../../header/jsonwebsignature.header.parameters.ts";
+import { JsonWebSignatureHeader } from "../../../header/jsonwebsignature.header.ts";
 import { decode } from "../decode/decode.ts";
 import type { GeneralJsonWebSignatureParametersSignature } from "../general.jsonwebsignature.parameters.ts";
 import type { GeneralJsonWebSignatureToken } from "../general.jsonwebsignature.token.ts";
@@ -105,8 +108,60 @@ function validateExpectedAlgorithms(
  */
 export async function deserialize(
   token: GeneralJsonWebSignatureToken,
+  options?: DeserializeOptions,
+): Promise<GeneralJsonWebSignature>;
+
+/**
+ * Deserializes the provided General JSON Web Signature Token.
+ *
+ * @param HeaderConstructor JSON Web Signature Header Constructor.
+ * @param token General JSON Web Signature Token.
+ * @param options General JSON Web Signature deserialize options.
+ * @returns General JSON Web Signature.
+ * @throws {InvalidJoseHeaderError} The JSON Web Signature Header of the provided General JSON Web Signature Token is
+ *   invalid.
+ * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the General JSON Web
+ *   Signature Token.
+ * @throws {InvalidJsonWebSignatureError} Failed to deserialize the General JSON Web Signature.
+ * @throws {TypeError} One of the provided arguments is invalid.
+ */
+export async function deserialize<T extends JsonWebSignatureHeader>(
+  HeaderConstructor: Constructor<T>,
+  token: GeneralJsonWebSignatureToken,
+  options?: DeserializeOptions,
+): Promise<GeneralJsonWebSignature<T>>;
+
+/**
+ * Deserializes the provided General JSON Web Signature Token.
+ *
+ * @param tokenOrHeaderConstructor General JSON Web Signature Token or JSON Web Signature Header Constructor.
+ * @param tokenOrOptions General JSON Web Signature Token or General JSON Web Signature deserialize options.
+ * @param options General JSON Web Signature deserialize options.
+ * @returns General JSON Web Signature.
+ * @throws {InvalidJoseHeaderError} The JSON Web Signature Header of the provided General JSON Web Signature Token is
+ *   invalid.
+ * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the General JSON Web
+ *   Signature Token.
+ * @throws {InvalidJsonWebSignatureError} Failed to deserialize the General JSON Web Signature.
+ * @throws {TypeError} One of the provided arguments is invalid.
+ */
+export async function deserialize<T extends JsonWebSignatureHeader = JsonWebSignatureHeader>(
+  tokenOrHeaderConstructor: GeneralJsonWebSignatureToken | Constructor<T>,
+  tokenOrOptions?: GeneralJsonWebSignatureToken | DeserializeOptions,
   options: DeserializeOptions = {},
-): Promise<GeneralJsonWebSignature> {
+): Promise<GeneralJsonWebSignature<T>> {
+  const HeaderConstructor = (
+    Functions.isClass(tokenOrHeaderConstructor) ? tokenOrHeaderConstructor : JsonWebSignatureHeader
+  ) as Constructor<T>;
+
+  const token = Functions.isClass(tokenOrHeaderConstructor)
+    ? (tokenOrOptions as GeneralJsonWebSignatureToken)
+    : tokenOrHeaderConstructor;
+
+  if (arguments.length === 2 && !Functions.isClass(tokenOrHeaderConstructor)) {
+    options = tokenOrOptions as DeserializeOptions;
+  }
+
   let { payload, signatures } = decode(token);
 
   validateOptions(options, signatures);
@@ -114,15 +169,15 @@ export async function deserialize(
 
   payload ??= options.detachedPayload!;
 
-  const headersPromises: Promise<GeneralJsonWebSignatureParsedHeaders>[] = [];
+  const headersPromises: Promise<GeneralJsonWebSignatureParsedHeaders<T>>[] = [];
 
   for (let i = 0; i < signatures.length; i += 1) {
     headersPromises.push(
-      (async (): Promise<GeneralJsonWebSignatureParsedHeaders> => {
+      (async (): Promise<GeneralJsonWebSignatureParsedHeaders<T>> => {
         const { joseHeader, protectedHeader, signature, unprotectedHeader } = signatures[i]!;
         const signatureOptions = options.signatures?.[i] ?? {};
 
-        const header = await jwsHeader.create(joseHeader);
+        const header = await jose.header.create(HeaderConstructor, joseHeader);
 
         if (signatureOptions.jsonWebKey === null || signatureOptions.jsonWebKey instanceof JsonWebKey) {
           header.jsonWebKey = signatureOptions.jsonWebKey;

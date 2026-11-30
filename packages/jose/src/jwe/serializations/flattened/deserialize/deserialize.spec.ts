@@ -13,6 +13,37 @@ import { deserialize } from "./deserialize.ts";
 
 const fetchMock = vi.fn<typeof globalThis.fetch>();
 
+class CustomJsonWebEncryptionHeader extends JsonWebEncryptionHeader {}
+
+const invalidHeaderConstructors: any[] = [
+  undefined,
+  null,
+  true,
+  1,
+  1.2,
+  1n,
+  "a",
+  Symbol("a"),
+  Buffer.alloc(1),
+  () => 1,
+  [],
+];
+
+const invalidHeaderConstructorsWithOptions: any[] = [
+  undefined,
+  null,
+  true,
+  1,
+  1.2,
+  1n,
+  "a",
+  Symbol("a"),
+  Buffer.alloc(1),
+  () => 1,
+  {},
+  [],
+];
+
 const invalidDeserializeOptions: any[] = [
   null,
   true,
@@ -771,6 +802,7 @@ describe("deserialize()", () => {
     vi.resetAllMocks();
   });
 
+  // #region Without Constructor
   it.each(invalidDeserializeOptions)(
     "should throw when the provided Flattened JSON Web Encryption Deserialize Options is invalid.",
     async (options) => {
@@ -1609,4 +1641,971 @@ describe("deserialize()", () => {
       unprotectedHeader: jkuHeader,
     });
   });
+  // #endregion
+
+  // #region With Constructor
+  it.each(invalidHeaderConstructors)(
+    "should throw when the provided JSON Web Encryption Header Constructor is invalid.",
+    async (HeaderConstructor) => {
+      await expect(deserialize(HeaderConstructor, uncompressedProtectedAttachedTokenNoAad)).rejects.toThrow(
+        expect.any(Error),
+      );
+    },
+  );
+
+  it("should throw when the provided JSON Web Encryption Header Constructor is not a JOSE Header child class.", async () => {
+    const error = new TypeError("The provided JOSE Header Constructor is invalid.");
+    await expect(deserialize(Buffer as any, uncompressedProtectedAttachedTokenNoAad)).rejects.toThrow(error);
+  });
+
+  it.each(invalidHeaderConstructorsWithOptions)(
+    "should throw when the provided JSON Web Encryption Header Constructor is invalid if passing a Deserialize Options object.",
+    async (HeaderConstructor) => {
+      const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
+
+      await expect(
+        deserialize(HeaderConstructor, uncompressedProtectedAttachedTokenNoAad, { jsonWebKey }),
+      ).rejects.toThrow(error);
+    },
+  );
+
+  it("should throw when the provided JSON Web Encryption Header Constructor is not a JOSE Header child class if passing a Deserialize Options object.", async () => {
+    const error = new TypeError("The provided JOSE Header Constructor is invalid.");
+
+    await expect(deserialize(Buffer as any, uncompressedProtectedAttachedTokenNoAad, { jsonWebKey })).rejects.toThrow(
+      error,
+    );
+  });
+
+  it.each(invalidDeserializeOptions)(
+    "should throw when the provided Flattened JSON Web Encryption Deserialize Options is invalid when passing a Header Constructor.",
+    async (options) => {
+      const error = new TypeError("The provided Flattened JSON Web Encryption Deserialize Options is invalid.");
+      await expect(
+        deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, options),
+      ).rejects.toThrow(error);
+    },
+  );
+
+  it.each(invalidJsonWebKeys)(
+    'should throw when the provided Flattened JSON Web Encryption Deserialize Option "jsonWebKey" is invalid when passing a Header Constructor.',
+    async (_jsonWebKey) => {
+      const error = new TypeError(
+        'The provided Flattened JSON Web Encryption Deserialize Option "jsonWebKey" is invalid.',
+      );
+
+      await expect(
+        deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, {
+          jsonWebKey: _jsonWebKey,
+        }),
+      ).rejects.toThrow(error);
+    },
+  );
+
+  it.each(invalidExpectedAlgorithms)(
+    'should throw when the provided Flattened JSON Web Encryption Deserialize Option "expectedKeyManagementAlgorithms" is invalid when passing a Header Constructor.',
+    async (expectedKeyManagementAlgorithms) => {
+      const error = new TypeError(
+        'The provided Flattened JSON Web Encryption Deserialize Option "expectedKeyManagementAlgorithms" is invalid.',
+      );
+
+      await expect(
+        deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, {
+          expectedKeyManagementAlgorithms,
+        }),
+      ).rejects.toThrow(error);
+    },
+  );
+
+  it.each(invalidExpectedAlgorithms)(
+    'should throw when the provided Flattened JSON Web Encryption Deserialize Option "expectedContentEncryptionAlgorithms" is invalid when passing a Header Constructor.',
+    async (expectedContentEncryptionAlgorithms) => {
+      const error = new TypeError(
+        'The provided Flattened JSON Web Encryption Deserialize Option "expectedContentEncryptionAlgorithms" is invalid.',
+      );
+
+      await expect(
+        deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, {
+          expectedContentEncryptionAlgorithms,
+        }),
+      ).rejects.toThrow(error);
+    },
+  );
+
+  it.each(invalidExpectedAlgorithms)(
+    'should throw when the provided Flattened JSON Web Encryption Deserialize Option "expectedCompressionAlgorithms" is invalid when passing a Header Constructor.',
+    async (expectedCompressionAlgorithms) => {
+      const error = new TypeError(
+        'The provided Flattened JSON Web Encryption Deserialize Option "expectedCompressionAlgorithms" is invalid.',
+      );
+
+      await expect(
+        deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, {
+          expectedCompressionAlgorithms,
+        }),
+      ).rejects.toThrow(error);
+    },
+  );
+
+  it.each(invalidDetachedCiphertexts)(
+    'should throw when the provided Flattened JSON Web Encryption Deserialize Option "detachedCiphertext" is invalid when passing a Header Constructor.',
+    async (detachedCiphertext) => {
+      const error = new TypeError(
+        'The provided Flattened JSON Web Encryption Deserialize Option "detachedCiphertext" is invalid.',
+      );
+
+      await expect(
+        deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, { detachedCiphertext }),
+      ).rejects.toThrow(error);
+    },
+  );
+
+  it.each(invalidTokens)(
+    "should throw when the provided Flattened JSON Web Encryption Token is invalid when passing a Header Constructor.",
+    async (token) => {
+      const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
+      await expect(deserialize(CustomJsonWebEncryptionHeader, token)).rejects.toThrow(error);
+    },
+  );
+
+  it("should throw when deserializing a Detached Flattened JSON Web Encryption Token and not providing a Detached Ciphertext when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError("The JSON Web Encryption requires a valid Ciphertext.");
+    await expect(deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedDetachedTokenNoAad)).rejects.toThrow(
+      error,
+    );
+  });
+
+  it("should throw when providing a Detached Ciphertext for a Flattened JSON Web Encryption Token that already has a Ciphertext when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError(
+      "The provided JSON Web Encryption already has a defined Ciphertext.",
+    );
+
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, {
+        detachedCiphertext: ciphertext,
+      }),
+    ).rejects.toThrow(error);
+  });
+
+  it("should throw when the Key Management Algorithm of the Flattened JSON Web Encryption Token is unexpected when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError('Unexpected Key Management Algorithm "A128KW".');
+
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, {
+        expectedKeyManagementAlgorithms: ["A256KW"],
+      }),
+    ).rejects.toThrow(error);
+  });
+
+  it("should throw when the Content Encryption Algorithm of the Flattened JSON Web Encryption Token is unexpected when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError('Unexpected Content Encryption Algorithm "A128CBC-HS256".');
+
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, {
+        expectedContentEncryptionAlgorithms: ["A256CBC-HS512"],
+      }),
+    ).rejects.toThrow(error);
+  });
+
+  it("should throw when the Compression Algorithm of the Flattened JSON Web Encryption Token is unexpected when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError('Unexpected Compression Algorithm "".');
+
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, {
+        expectedCompressionAlgorithms: ["DEF"],
+      }),
+    ).rejects.toThrow(error);
+  });
+
+  it("should throw when the provided Encrypted Key fails to deserialize the provided Flattened JSON Web Encryption Token when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
+    await expect(deserialize(CustomJsonWebEncryptionHeader, wrongEncryptedKeyToken, { jsonWebKey })).rejects.toThrow(
+      error,
+    );
+  });
+
+  it("should throw when the provided Additional Authenticated Data fails to deserialize the provided Flattened JSON Web Encryption Token when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, wrongAdditionalAuthenticatedDataToken, { jsonWebKey }),
+    ).rejects.toThrow(error);
+  });
+
+  it("should throw when the provided Initialization Vector fails to deserialize the provided Flattened JSON Web Encryption Token when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, wrongInitializationVectorToken, { jsonWebKey }),
+    ).rejects.toThrow(error);
+  });
+
+  it("should throw when the provided Ciphertext fails to deserialize the provided Flattened JSON Web Encryption Token when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
+    await expect(deserialize(CustomJsonWebEncryptionHeader, wrongCiphertextToken, { jsonWebKey })).rejects.toThrow(
+      error,
+    );
+  });
+
+  it("should throw when the provided Authentication Tag fails to deserialize the provided Flattened JSON Web Encryption Token when passing a Header Constructor.", async () => {
+    const error = new InvalidJsonWebEncryptionError("The provided JSON Web Encryption is invalid.");
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, wrongAuthenticationTagToken, { jsonWebKey }),
+    ).rejects.toThrow(error);
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: algEncJkuKidHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Unprotected Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedUnprotectedAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algEncJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Recipient Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedRecipientAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algEncJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected and Unprotected Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAndUnprotectedAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected and Recipient Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAndRecipientAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Unprotected and Recipient Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedUnprotectedAndRecipientAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algJkuKidHeader,
+      unprotectedHeader: encHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected, Unprotected and Recipient Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedFullAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algKidHeader,
+      unprotectedHeader: jkuHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedDetachedTokenNoAad, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: algEncJkuKidHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Unprotected Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedUnprotectedDetachedTokenNoAad, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algEncJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Recipient Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedRecipientDetachedTokenNoAad, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algEncJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected and Unprotected Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAndUnprotectedDetachedTokenNoAad, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected and Recipient Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAndRecipientDetachedTokenNoAad, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Unprotected and Recipient Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedUnprotectedAndRecipientDetachedTokenNoAad, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algJkuKidHeader,
+      unprotectedHeader: encHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected, Unprotected and Recipient Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedFullDetachedTokenNoAad, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algKidHeader,
+      unprotectedHeader: jkuHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: algEncZipJkuKidHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Unprotected Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedUnprotectedAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algEncZipJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Recipient Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedRecipientAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algEncZipJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected and Unprotected Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAndUnprotectedAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algZipJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected and Recipient Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAndRecipientAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algZipJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Unprotected and Recipient Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedUnprotectedAndRecipientAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algZipJkuKidHeader,
+      unprotectedHeader: encHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected, Unprotected and Recipient Attached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedFullAttachedTokenNoAad, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algZipKidHeader,
+      unprotectedHeader: jkuHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedDetachedTokenNoAad, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: algEncZipJkuKidHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Unprotected Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedUnprotectedDetachedTokenNoAad, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algEncZipJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Recipient Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedRecipientDetachedTokenNoAad, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algEncZipJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected and Unprotected Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAndUnprotectedDetachedTokenNoAad, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algZipJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected and Recipient Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAndRecipientDetachedTokenNoAad, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algZipJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Unprotected and Recipient Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedUnprotectedAndRecipientDetachedTokenNoAad, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algZipJkuKidHeader,
+      unprotectedHeader: encHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected, Unprotected and Recipient Detached Token with no Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedFullDetachedTokenNoAad, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algZipKidHeader,
+      unprotectedHeader: jkuHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: algEncJkuKidHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Unprotected Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedUnprotectedAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algEncJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Recipient Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedRecipientAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algEncJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected and Unprotected Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAndUnprotectedAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected and Recipient Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAndRecipientAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Unprotected and Recipient Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedUnprotectedAndRecipientAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algJkuKidHeader,
+      unprotectedHeader: encHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected, Unprotected and Recipient Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedFullAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algKidHeader,
+      unprotectedHeader: jkuHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedDetachedToken, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: algEncJkuKidHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Unprotected Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedUnprotectedDetachedToken, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algEncJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Recipient Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedRecipientDetachedToken, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algEncJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected and Unprotected Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAndUnprotectedDetachedToken, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected and Recipient Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedProtectedAndRecipientDetachedToken, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Unprotected and Recipient Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedUnprotectedAndRecipientDetachedToken, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algJkuKidHeader,
+      unprotectedHeader: encHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from an Uncompressed Protected, Unprotected and Recipient Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, uncompressedFullDetachedToken, {
+        detachedCiphertext: ciphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algKidHeader,
+      unprotectedHeader: jkuHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: algEncZipJkuKidHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Unprotected Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedUnprotectedAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algEncZipJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Recipient Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedRecipientAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algEncZipJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected and Unprotected Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAndUnprotectedAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algZipJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected and Recipient Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAndRecipientAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algZipJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Unprotected and Recipient Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedUnprotectedAndRecipientAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algZipJkuKidHeader,
+      unprotectedHeader: encHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected, Unprotected and Recipient Attached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedFullAttachedToken, { jsonWebKey }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algZipKidHeader,
+      unprotectedHeader: jkuHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedDetachedToken, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: algEncZipJkuKidHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Unprotected Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedUnprotectedDetachedToken, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algEncZipJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Recipient Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedRecipientDetachedToken, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algEncZipJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected and Unprotected Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAndUnprotectedDetachedToken, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: null,
+      unprotectedHeader: algZipJkuKidHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected and Recipient Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedProtectedAndRecipientDetachedToken, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algZipJkuKidHeader,
+      unprotectedHeader: null,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Unprotected and Recipient Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedUnprotectedAndRecipientDetachedToken, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: null,
+      recipientUnprotectedHeader: algZipJkuKidHeader,
+      unprotectedHeader: encHeader,
+    });
+  });
+
+  it("should return the deserialized Flattened JSON Web Encryption from a Compressed Protected, Unprotected and Recipient Detached Token with Additional Authenticated Data when passing a Header Constructor.", async () => {
+    await expect(
+      deserialize(CustomJsonWebEncryptionHeader, compressedFullDetachedToken, {
+        detachedCiphertext: compressedCiphertext,
+        jsonWebKey,
+      }),
+    ).resolves.toStrictEqual<FlattenedJsonWebEncryption>({
+      header: new CustomJsonWebEncryptionHeader(algEncZipJkuKidHeader as JsonWebEncryptionHeaderParameters),
+      plaintext,
+      protectedHeader: encHeader,
+      recipientUnprotectedHeader: algZipKidHeader,
+      unprotectedHeader: jkuHeader,
+    });
+  });
+  // #endregion
 });

@@ -18,6 +18,16 @@ describe("serialize()", () => {
   let jwtClaimsCreateSpy: Mock;
   let jwsCompactSerializeSpy: Mock;
 
+  const tokenWithJwkInProtectedHeader =
+    "eyJhbGciOiJIUzI1NiIsImp3ayI6eyJrIjoicURNODBpZ3ZqYTRUZ190TnNFdVdE" +
+    "aGwyYk1NNl9OZ0pFbGRGaElFdXdxUSIsImt0eSI6Im9jdCJ9fQ." +
+    "eyJhdWQiOiJodHRwczovL2F1ZGllbmNlLmV4YW1wbGUuY29tIiwiZXhwIjoxNzg2" +
+    "NDk2NDAwLCJpYXQiOjE3ODY0OTI4MDAsImlzcyI6Imh0dHBzOi8vaXNzdWVyLmV4" +
+    "YW1wbGUuY29tIiwianRpIjoiNzU4MTAxYWMtY2U4Mi00OWU0LTlkNDMtMWU1YmZj" +
+    "NjIyNTkzIiwibmJmIjoxNzg2NDkyODAwLCJzdWIiOiJodHRwczovL3N1YmplY3Qu" +
+    "ZXhhbXBsZS5jb20ifQ." +
+    "w0n7FekPZh73j-0x_QoYOYUpEeCykvK3-NuCJFR2fIc";
+
   const token =
     "eyJhbGciOiJIUzI1NiJ9." +
     "eyJhdWQiOiJodHRwczovL2F1ZGllbmNlLmV4YW1wbGUuY29tIiwiZXhwIjoxNzg2" +
@@ -27,12 +37,13 @@ describe("serialize()", () => {
     "ZXhhbXBsZS5jb20ifQ." +
     "XJw3cPkuZb525-dy_7uFBZcVs8-ds6ka4hE5YhV6AhI";
 
-  const header: JsonWebSignatureHeaderParameters = { alg: "HS256" };
-
   const jsonWebKey = new JsonWebKey<OctetSequenceJsonWebKeyParameters>({
     k: "qDM80igvja4Tg_tNsEuWDhl2bMM6_NgJEldFhIEuwqQ",
     kty: "oct",
   });
+
+  const header: JsonWebSignatureHeaderParameters = { alg: "HS256" };
+  const headerWithJwk: JsonWebSignatureHeaderParameters = { alg: "HS256", jwk: jsonWebKey.parameters };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -73,10 +84,23 @@ describe("serialize()", () => {
     );
   });
 
+  it("should serialize a Signed JSON Web Token with the JSON Web Key in the Protected Header.", async () => {
+    await expect(serialize(claims, headerWithJwk)).resolves.toBe(tokenWithJwkInProtectedHeader);
+
+    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(claims);
+
+    expect(jwsCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(
+      new JsonWebTokenClaims(claims).toBuffer(),
+      headerWithJwk,
+      undefined!,
+    );
+  });
+
   it("should serialize a Signed JSON Web Token.", async () => {
     await expect(serialize(claims, header, { jsonWebKey })).resolves.toBe(token);
 
     expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(claims);
+
     expect(jwsCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(new JsonWebTokenClaims(claims).toBuffer(), header, {
       jsonWebKey,
     });

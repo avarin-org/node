@@ -8,7 +8,7 @@ import type { JsonWebEncryptionHeader } from "../../header/jsonwebencryption.hea
  *
  * @see {@link https://www.rfc-editor.org/rfc/rfc7516.html#section-7.2.2|RFC 7516 Flattened JWE JSON Serialization Syntax}
  */
-export interface FlattenedJsonWebEncryption {
+export interface FlattenedJsonWebEncryption<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader> {
   /**
    * JSON Web Encryption Plaintext.
    */
@@ -17,7 +17,7 @@ export interface FlattenedJsonWebEncryption {
   /**
    * JSON Web Encryption Header.
    */
-  readonly header: JsonWebEncryptionHeader;
+  readonly header: T;
 
   /**
    * JSON Web Encryption Protected Header.

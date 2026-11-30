@@ -7,7 +7,7 @@ import type { JsonWebEncryptionHeader } from "../../header/jsonwebencryption.hea
  *
  * @see {@link https://www.rfc-editor.org/rfc/rfc7516.html#section-7.1|RFC 7516 JWE Compact Serialization}
  */
-export interface CompactJsonWebEncryption {
+export interface CompactJsonWebEncryption<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader> {
   /**
    * JSON Web Encryption Plaintext.
    */
@@ -16,5 +16,5 @@ export interface CompactJsonWebEncryption {
   /**
    * JSON Web Encryption Protected Header.
    */
-  readonly header: JsonWebEncryptionHeader;
+  readonly header: T;
 }

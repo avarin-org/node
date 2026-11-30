@@ -15,7 +15,8 @@ interface CompactJsonWebEncryptionMethods {
   /**
    * Deserializes the provided Compact JSON Web Encryption Token.
    *
-   * @param token Compact JSON Web Encryption Token.
+   * @param tokenOrHeaderConstructor Compact JSON Web Encryption Token or JSON Web Encryption Header Constructor.
+   * @param tokenOrOptions Compact JSON Web Encryption Token or Compact JSON Web Encryption deserialize options.
    * @param options Compact JSON Web Encryption deserialize options.
    * @returns Compact JSON Web Encryption.
    * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided Compact JSON Web Encryption Token

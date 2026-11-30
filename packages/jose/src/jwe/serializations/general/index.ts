@@ -15,14 +15,15 @@ interface GeneralJsonWebEncryptionMethods {
   /**
    * Deserializes the provided General JSON Web Encryption Token.
    *
-   * @param token General JSON Web Encryption Token.
+   * @param tokenOrHeaderConstructor General JSON Web Encryption Token or JSON Web Encryption Header Constructor.
+   * @param tokenOrOptions General JSON Web Encryption Token or General JSON Web Encryption deserialize options.
    * @param options General JSON Web Encryption deserialize options.
    * @returns General JSON Web Encryption.
    * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided General JSON Web Encryption Token
    *   is invalid.
    * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the General JSON Web Encryption.
    * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the General JSON Web
-   *   Signature Token.
+   *   Encryption Token.
    * @throws {TypeError} One of the provided arguments is invalid.
    */
   readonly deserialize: typeof deserialize;

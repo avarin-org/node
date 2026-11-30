@@ -1,17 +1,20 @@
 import { Buffer } from "node:buffer";
 
+import { Functions } from "@avarin/primitives/functions";
 import { Objects } from "@avarin/primitives/objects";
+import type { Constructor } from "@avarin/primitives/types";
 
 import { InvalidJsonWebEncryptionError } from "../../../../errors/invalid-jsonwebencryption.error.ts";
+import { jose } from "../../../../jose/index.ts";
+import type { KeyManagementAlgorithm } from "../../../../jwa/jwe/alg/key-management-algorithm.type.ts";
 import { KEY_MANAGEMENT_BACKEND_REGISTRY } from "../../../../jwa/jwe/alg/key-management.backend.registry.ts";
 import type { ContentEncryptionAlgorithm } from "../../../../jwa/jwe/enc/content-encryption-algorithm.type.ts";
 import { CONTENT_ENCRYPTION_BACKEND_REGISTRY } from "../../../../jwa/jwe/enc/content-encryption.backend.registry.ts";
 import type { CompressionAlgorithm } from "../../../../jwa/jwe/zip/compression-algorithm.type.ts";
 import { COMPRESSION_BACKEND_REGISTRY } from "../../../../jwa/jwe/zip/compression.backend.registry.ts";
 import { CompressionBackend } from "../../../../jwa/jwe/zip/compression.backend.ts";
-import type { DigitalSignatureAlgorithm } from "../../../../jwa/jws/digital-signature-algorithm.type.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
-import { header as jweHeader } from "../../../header/index.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.js";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
 import type { CompactJsonWebEncryption } from "../compact.jsonwebencryption.ts";
 import { decode } from "../decode/decode.ts";
@@ -84,15 +87,12 @@ function validateDetachedCiphertext(ciphertext: Buffer | null, detachedCiphertex
 }
 
 function validateExpectedAlgorithms(
-  expectedDigitalSignatureAlgorithms: DigitalSignatureAlgorithm[] | undefined,
+  expectedKeyManagementAlgorithms: KeyManagementAlgorithm[] | undefined,
   expectedContentEncryptionAlgorithms: ContentEncryptionAlgorithm[] | undefined,
   expectedCompressionAlgorithms: CompressionAlgorithm[] | undefined,
   parameters: JsonWebEncryptionHeaderParameters,
 ): void {
-  if (
-    Array.isArray(expectedDigitalSignatureAlgorithms) &&
-    !expectedDigitalSignatureAlgorithms.includes(parameters.alg)
-  ) {
+  if (Array.isArray(expectedKeyManagementAlgorithms) && !expectedKeyManagementAlgorithms.includes(parameters.alg)) {
     throw new InvalidJsonWebEncryptionError(`Unexpected Key Management Algorithm "${parameters.alg}".`);
   }
 
@@ -121,15 +121,65 @@ function validateExpectedAlgorithms(
  *   Encryption Token.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function deserialize(token: string, options: DeserializeOptions = {}): Promise<CompactJsonWebEncryption> {
+export async function deserialize(token: string, options?: DeserializeOptions): Promise<CompactJsonWebEncryption>;
+
+/**
+ * Deserializes the provided Compact JSON Web Encryption Token.
+ *
+ * @param HeaderConstructor JSON Web Encryption Header Constructor.
+ * @param token Compact JSON Web Encryption Token.
+ * @param options Compact JSON Web Encryption deserialize options.
+ * @returns Compact JSON Web Encryption.
+ * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided Compact JSON Web Encryption Token is
+ *   invalid.
+ * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the Compact JSON Web Encryption.
+ * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the Compact JSON Web
+ *   Encryption Token.
+ * @throws {TypeError} One of the provided arguments is invalid.
+ */
+export async function deserialize<T extends JsonWebEncryptionHeader>(
+  HeaderConstructor: Constructor<T>,
+  token: string,
+  options?: DeserializeOptions,
+): Promise<CompactJsonWebEncryption<T>>;
+
+/**
+ * Deserializes the provided Compact JSON Web Encryption Token.
+ *
+ * @param tokenOrHeaderConstructor Compact JSON Web Encryption Token or JSON Web Encryption Header Constructor.
+ * @param tokenOrOptions Compact JSON Web Encryption Token or Compact JSON Web Encryption deserialize options.
+ * @param options Compact JSON Web Encryption deserialize options.
+ * @returns Compact JSON Web Encryption.
+ * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided Compact JSON Web Encryption Token is
+ *   invalid.
+ * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the Compact JSON Web Encryption.
+ * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the Compact JSON Web
+ *   Encryption Token.
+ * @throws {TypeError} One of the provided arguments is invalid.
+ */
+export async function deserialize<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader>(
+  tokenOrHeaderConstructor: string | Constructor<T>,
+  tokenOrOptions?: string | DeserializeOptions,
+  options: DeserializeOptions = {},
+): Promise<CompactJsonWebEncryption<T>> {
+  const HeaderConstructor = (
+    Functions.isClass(tokenOrHeaderConstructor) ? tokenOrHeaderConstructor : JsonWebEncryptionHeader
+  ) as Constructor<T>;
+
+  const token = Functions.isClass(tokenOrHeaderConstructor) ? (tokenOrOptions as string) : tokenOrHeaderConstructor;
+
+  if (arguments.length === 2 && !Functions.isClass(tokenOrHeaderConstructor)) {
+    options = tokenOrOptions as DeserializeOptions;
+  }
+
   validateOptions(options);
 
   let { additionalAuthenticatedData, authenticationTag, encryptedKey, initializationVector, joseHeader, ciphertext } =
     decode(token);
 
-  validateDetachedCiphertext(ciphertext, options.detachedCiphertext);
+  const header = await jose.header.create(HeaderConstructor, joseHeader);
 
-  const header = await jweHeader.create(joseHeader);
+  validateDetachedCiphertext(ciphertext, options.detachedCiphertext);
 
   if (options.jsonWebKey instanceof JsonWebKey) {
     header.jsonWebKey = options.jsonWebKey;

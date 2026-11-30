@@ -15,7 +15,8 @@ interface CompactJsonWebSignatureMethods {
   /**
    * Deserializes the provided Compact JSON Web Signature Token.
    *
-   * @param token Compact JSON Web Signature Token.
+   * @param tokenOrHeaderConstructor Compact JSON Web Signature Token or JSON Web Signature Header Constructor.
+   * @param tokenOrOptions Compact JSON Web Signature Token or Compact JSON Web Signature deserialize options.
    * @param options Compact JSON Web Signature deserialize options.
    * @returns Compact JSON Web Signature.
    * @throws {InvalidJoseHeaderError} The JSON Web Signature Header of the provided Compact JSON Web Signature Token is

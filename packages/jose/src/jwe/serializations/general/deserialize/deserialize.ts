@@ -1,8 +1,11 @@
 import { Buffer } from "node:buffer";
 
+import { Functions } from "@avarin/primitives/functions";
 import { Objects } from "@avarin/primitives/objects";
+import type { Constructor } from "@avarin/primitives/types";
 
 import { InvalidJsonWebEncryptionError } from "../../../../errors/invalid-jsonwebencryption.error.ts";
+import { jose } from "../../../../jose/index.ts";
 import type { KeyManagementAlgorithm } from "../../../../jwa/jwe/alg/key-management-algorithm.type.ts";
 import { KEY_MANAGEMENT_BACKEND_REGISTRY } from "../../../../jwa/jwe/alg/key-management.backend.registry.ts";
 import type { ContentEncryptionAlgorithm } from "../../../../jwa/jwe/enc/content-encryption-algorithm.type.ts";
@@ -11,8 +14,8 @@ import type { CompressionAlgorithm } from "../../../../jwa/jwe/zip/compression-a
 import { COMPRESSION_BACKEND_REGISTRY } from "../../../../jwa/jwe/zip/compression.backend.registry.ts";
 import { CompressionBackend } from "../../../../jwa/jwe/zip/compression.backend.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
-import { header as jweHeader } from "../../../header/index.ts";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
 import { decode } from "../decode/decode.ts";
 import type { GeneralJsonWebEncryptionParametersRecipient } from "../general.jsonwebencryption.parameters.ts";
 import type { GeneralJsonWebEncryptionToken } from "../general.jsonwebencryption.token.ts";
@@ -89,7 +92,7 @@ function validateOptions(options: DeserializeOptions, recipients: GeneralJsonWeb
 
     if (options.recipients.length !== recipients.length) {
       throw new TypeError(
-        'The length of the General JSON Web Encryption Deserialize Option "recipients" and the General JSON Web Encryption Token Signatures do not match.',
+        'The length of the General JSON Web Encryption Deserialize Option "recipients" and the General JSON Web Encryption Token Recipients do not match.',
       );
     }
   }
@@ -137,13 +140,65 @@ function validateExpectedAlgorithms(
  *   invalid.
  * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the General JSON Web Encryption.
  * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the General JSON Web
- *   Signature Token.
+ *   Encryption Token.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
 export async function deserialize(
   token: GeneralJsonWebEncryptionToken,
+  options?: DeserializeOptions,
+): Promise<GeneralJsonWebEncryption>;
+
+/**
+ * Deserializes the provided General JSON Web Encryption Token.
+ *
+ * @param HeaderConstructor JSON Web Encryption Header Constructor.
+ * @param token General JSON Web Encryption Token.
+ * @param options General JSON Web Encryption deserialize options.
+ * @returns General JSON Web Encryption.
+ * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided General JSON Web Encryption Token is
+ *   invalid.
+ * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the General JSON Web Encryption.
+ * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the General JSON Web
+ *   Encryption Token.
+ * @throws {TypeError} One of the provided arguments is invalid.
+ */
+export async function deserialize<T extends JsonWebEncryptionHeader>(
+  HeaderConstructor: Constructor<T>,
+  token: GeneralJsonWebEncryptionToken,
+  options?: DeserializeOptions,
+): Promise<GeneralJsonWebEncryption<T>>;
+
+/**
+ * Deserializes the provided General JSON Web Encryption Token.
+ *
+ * @param tokenOrHeaderConstructor General JSON Web Encryption Token or JSON Web Encryption Header Constructor.
+ * @param tokenOrOptions General JSON Web Encryption Token or General JSON Web Encryption deserialize options.
+ * @param options General JSON Web Encryption deserialize options.
+ * @returns General JSON Web Encryption.
+ * @throws {InvalidJoseHeaderError} The JSON Web Encryption Header of the provided General JSON Web Encryption Token is
+ *   invalid.
+ * @throws {InvalidJsonWebEncryptionError} Failed to deserialize the General JSON Web Encryption.
+ * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used to deserialize the General JSON Web
+ *   Encryption Token.
+ * @throws {TypeError} One of the provided arguments is invalid.
+ */
+export async function deserialize<T extends JsonWebEncryptionHeader = JsonWebEncryptionHeader>(
+  tokenOrHeaderConstructor: GeneralJsonWebEncryptionToken | Constructor<T>,
+  tokenOrOptions?: GeneralJsonWebEncryptionToken | DeserializeOptions,
   options: DeserializeOptions = {},
-): Promise<GeneralJsonWebEncryption> {
+): Promise<GeneralJsonWebEncryption<T>> {
+  const HeaderConstructor = (
+    Functions.isClass(tokenOrHeaderConstructor) ? tokenOrHeaderConstructor : JsonWebEncryptionHeader
+  ) as Constructor<T>;
+
+  const token = Functions.isClass(tokenOrHeaderConstructor)
+    ? (tokenOrOptions as GeneralJsonWebEncryptionToken)
+    : tokenOrHeaderConstructor;
+
+  if (arguments.length === 2 && !Functions.isClass(tokenOrHeaderConstructor)) {
+    options = tokenOrOptions as DeserializeOptions;
+  }
+
   let {
     additionalAuthenticatedData,
     authenticationTag,
@@ -169,14 +224,14 @@ export async function deserialize(
 
   ciphertext ??= options.detachedCiphertext!;
 
-  const recipientsPromises: Promise<GeneralJsonWebEncryptionRecipient>[] = [];
+  const recipientsPromises: Promise<GeneralJsonWebEncryptionRecipient<T>>[] = [];
   const plaintexts: Buffer[] = [];
 
   for (let i = 0; i < recipients.length; i += 1) {
     recipientsPromises.push(
-      (async (): Promise<GeneralJsonWebEncryptionRecipient> => {
+      (async (): Promise<GeneralJsonWebEncryptionRecipient<T>> => {
         const { encryptedKey, joseHeader, recipientUnprotectedHeader } = recipients[i]!;
-        const header = await jweHeader.create(joseHeader);
+        const header = await jose.header.create(HeaderConstructor, joseHeader);
 
         const recipientOptions = options.recipients?.[i] ?? {};
 

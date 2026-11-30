@@ -22,6 +22,18 @@ describe("serialize()", () => {
   let jwtClaimsCreateSpy: Mock;
   let jweCompactSerializeSpy: Mock;
 
+  const tokenWithJwkInProtectedHeader =
+    "eyJhbGciOiJBMTI4S1ciLCJlbmMiOiJBMTI4Q0JDLUhTMjU2IiwiandrIjp7Imsi" +
+    "OiJHYXdnZ3VGeUdyV0thdjdBWDRWS1VnIiwia3R5Ijoib2N0In19." +
+    "6KB707dM9YTIgHtLvtgWQ8mKwboJW3of9locizkDTHzBC2IlrT1oOQ." +
+    "AxY8DCtDaGlsbGljb3RoZQ." +
+    "PILdp08fMzHVXOwvLewymK1pKxWHPqFBABvtDKt9mitJoQo8MF3psrU0cbTlB7Zf" +
+    "7L65jyZ0dnovLDunUvU2Pjp6o8FDo4b36ud52tOGBji6Q6GMdin59cKc6P3cR74j" +
+    "eZAcJvp-INXHDgde2KYthMp5JqRHxX_tfh1wmUXYDoMUhYWjSZRIanKb3YD2pSM3" +
+    "CcPOZmxHq95e-flDYHdpwS32v6opRhDO716WuVv9jOmnfJeoyfPC5WRWmJAB8UQB" +
+    "cgN2QZC6kElBBJR3BX03BQ." +
+    "YwfpXTK_0BWgqWQCpRAcsg";
+
   const token =
     "eyJhbGciOiJBMTI4S1ciLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0." +
     "6KB707dM9YTIgHtLvtgWQ8mKwboJW3of9locizkDTHzBC2IlrT1oOQ." +
@@ -33,12 +45,17 @@ describe("serialize()", () => {
     "cgN2QZC6kElBBJR3BX03BQ." +
     "QUEdwSQHNnHdx5iOT6crEA";
 
-  const header: JsonWebEncryptionHeaderParameters = { alg: "A128KW", enc: "A128CBC-HS256" };
-
   const contentEncryptionKey = Buffer.from("BNMfxVSd_P4LZJ36P6pqzmt81C1vawnbyLEA8I-cLM8", "base64url");
   const initializationVector = Buffer.from("AxY8DCtDaGlsbGljb3RoZQ", "base64url");
 
   const jsonWebKey = new JsonWebKey<OctetSequenceJsonWebKeyParameters>({ k: "GawgguFyGrWKav7AX4VKUg", kty: "oct" });
+
+  const header: JsonWebEncryptionHeaderParameters = { alg: "A128KW", enc: "A128CBC-HS256" };
+  const headerWithJwk: JsonWebEncryptionHeaderParameters = {
+    alg: "A128KW",
+    enc: "A128CBC-HS256",
+    jwk: jsonWebKey.parameters,
+  };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -87,7 +104,19 @@ describe("serialize()", () => {
     );
   });
 
-  it("should serialize a Encrypted JSON Web Token.", async () => {
+  it("should serialize an Encrypted JSON Web Token with the JSON Web Key in the Protected Header.", async () => {
+    await expect(serialize(claims, headerWithJwk)).resolves.toBe(tokenWithJwkInProtectedHeader);
+
+    expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(claims);
+
+    expect(jweCompactSerializeSpy).toHaveBeenCalledExactlyOnceWith(
+      new JsonWebTokenClaims(claims).toBuffer(),
+      headerWithJwk,
+      undefined!,
+    );
+  });
+
+  it("should serialize an Encrypted JSON Web Token.", async () => {
     await expect(serialize(claims, header, { jsonWebKey })).resolves.toBe(token);
 
     expect(jwtClaimsCreateSpy).toHaveBeenCalledExactlyOnceWith(claims);
