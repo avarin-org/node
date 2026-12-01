@@ -1,3 +1,13 @@
+## 0.1.0 (2026-12-01)
+
+### 🚀 Features
+
+- ⚠️ **primitives:** change structure to remove unnecessary lib folder and add types and functions ([2eddd64](https://github.com/avarin-org/node/commit/2eddd64))
+
+### ⚠️ Breaking Changes
+
+- **primitives:** change structure to remove unnecessary lib folder and add types and functions ([2eddd64](https://github.com/avarin-org/node/commit/2eddd64))
+
 ## 0.0.2 (2026-11-17)
 
 ### 🚀 Features
