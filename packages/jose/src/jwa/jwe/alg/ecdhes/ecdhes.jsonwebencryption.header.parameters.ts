@@ -1,5 +1,6 @@
 import type { JsonWebEncryptionHeaderParameters } from "../../../../jwe/header/jsonwebencryption.header.parameters.ts";
 import type { EllipticCurveJsonWebKeyParameters } from "../../../jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
+import type { OctetKeyPairJsonWebKeyParameters } from "../../../jwk/okp/octet-key-pair.jsonwebkey.parameters.ts";
 
 /**
  * ECDH-ES JSON Web Encryption Header Parameters.
@@ -14,7 +15,7 @@ export interface ECDHESJsonWebEncryptionHeaderParameters extends JsonWebEncrypti
    *
    * @see {@link https://www.rfc-editor.org/rfc/rfc7518.html#section-4.6.1.1|RFC 7518 "epk" (Ephemeral Public Key) Header Parameter}
    */
-  readonly epk: EllipticCurveJsonWebKeyParameters;
+  readonly epk: EllipticCurveJsonWebKeyParameters | OctetKeyPairJsonWebKeyParameters;
 
   /**
    * Agreement PartyUInfo.

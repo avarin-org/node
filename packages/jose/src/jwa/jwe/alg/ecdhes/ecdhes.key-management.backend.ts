@@ -10,7 +10,10 @@ import type { JsonWebEncryptionHeader } from "../../../../jwe/header/jsonwebencr
 import { jwk } from "../../../../jwk/index.ts";
 import type { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { EllipticCurveJsonWebKeyParameters } from "../../../jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
+import type { EllipticCurve } from "../../../jwk/ec/elliptic-curve.type.ts";
 import type { OctetSequenceJsonWebKeyParameters } from "../../../jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
+import type { MontgomeryCurve } from "../../../jwk/okp/montgomery-curve.type.ts";
+import type { OctetKeyPairJsonWebKeyParameters } from "../../../jwk/okp/octet-key-pair.jsonwebkey.parameters.ts";
 import { AESKWKeyManagementBackend } from "../aeskw/aeskw.key-management.backend.ts";
 import type { KeyManagementAlgorithm } from "../key-management-algorithm.type.ts";
 import { KeyManagementBackend } from "../key-management.backend.ts";
@@ -28,6 +31,15 @@ export class ECDHESKeyManagementBackend extends KeyManagementBackend {
    * AES Key Wrap Key Management Backend.
    */
   private readonly aesKeyWrapBackend: AESKWKeyManagementBackend | null = null;
+
+  /**
+   * Supported ECDH-ES Curves.
+   *
+   * @see {@link https://www.rfc-editor.org/rfc/rfc7518.html#section-6.2.1.1|RFC 7518 "crv" (Curve) Parameter}
+   * @see {@link https://www.rfc-editor.org/rfc/rfc8037.html#section-3.2|RFC 8037 ECDH-ES}
+   * @see {@link https://www.rfc-editor.org/rfc/rfc8812.html#section-3.1|RFC 8812 JOSE secp256k1 Curve Key Representation}
+   */
+  readonly #curves: (EllipticCurve | MontgomeryCurve)[] = ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"];
 
   /**
    * Instantiates a new ECDH-ES Key Management Backend.
@@ -58,7 +70,7 @@ export class ECDHESKeyManagementBackend extends KeyManagementBackend {
    */
   public async wrap(
     contentEncryptionKey: Buffer,
-    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters>,
+    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters | OctetKeyPairJsonWebKeyParameters>,
     header: JsonWebEncryptionHeader<ECDHESJsonWebEncryptionHeaderParameters>,
   ): Promise<Buffer> {
     this.validateJsonWebKey(jsonWebKey);
@@ -95,7 +107,7 @@ export class ECDHESKeyManagementBackend extends KeyManagementBackend {
    */
   public async unwrap(
     encryptedKey: Buffer,
-    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters>,
+    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters | OctetKeyPairJsonWebKeyParameters>,
     header: JsonWebEncryptionHeader<ECDHESJsonWebEncryptionHeaderParameters>,
   ): Promise<Buffer> {
     this.validateJsonWebKey(jsonWebKey);
@@ -130,7 +142,7 @@ export class ECDHESKeyManagementBackend extends KeyManagementBackend {
    * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used by the Key Management Algorithm.
    */
   public async generateContentEncryptionKey(
-    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters>,
+    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters | OctetKeyPairJsonWebKeyParameters>,
     header: JsonWebEncryptionHeader<ECDHESJsonWebEncryptionHeaderParameters>,
   ): Promise<Buffer> {
     this.validateJsonWebKey(jsonWebKey);
@@ -153,11 +165,19 @@ export class ECDHESKeyManagementBackend extends KeyManagementBackend {
    * @param jsonWebKey JSON Web Key to be checked.
    * @throws {InvalidJsonWebKeyError} The provided JSON Web Key cannot be used by the Key Management Algorithm.
    */
-  protected override validateJsonWebKey(jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters>): void {
+  protected override validateJsonWebKey(
+    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters | OctetKeyPairJsonWebKeyParameters>,
+  ): void {
     super.validateJsonWebKey(jsonWebKey);
 
-    if (jsonWebKey.parameters.kty !== "EC") {
-      throw new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+    if (jsonWebKey.parameters.kty !== "EC" && jsonWebKey.parameters.kty !== "OKP") {
+      throw new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.');
+    }
+
+    if (!this.#curves.includes(jsonWebKey.parameters.crv)) {
+      throw new InvalidJsonWebKeyError(
+        `The JSON Web Key Parameter "crv" must be one of ["${this.#curves.join('", "')}"].`,
+      );
     }
   }
 
@@ -200,8 +220,8 @@ export class ECDHESKeyManagementBackend extends KeyManagementBackend {
    * @throws {InvalidJoseHeaderError} The provided JSON Web Encryption Header Parameters is invalid.
    */
   private validateJsonWebKeys(
-    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters>,
-    ephemeralKey: JsonWebKey<EllipticCurveJsonWebKeyParameters>,
+    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters | OctetKeyPairJsonWebKeyParameters>,
+    ephemeralKey: JsonWebKey<EllipticCurveJsonWebKeyParameters | OctetKeyPairJsonWebKeyParameters>,
   ): void {
     if (jsonWebKey.parameters.crv !== ephemeralKey.parameters.crv) {
       throw new InvalidJoseHeaderError('Invalid JOSE Header Parameter "epk".');
@@ -216,7 +236,7 @@ export class ECDHESKeyManagementBackend extends KeyManagementBackend {
    * @returns Derived Key.
    */
   private async deriveKey(
-    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters>,
+    jsonWebKey: JsonWebKey<EllipticCurveJsonWebKeyParameters | OctetKeyPairJsonWebKeyParameters>,
     header: JsonWebEncryptionHeader<ECDHESJsonWebEncryptionHeaderParameters>,
   ): Promise<Buffer> {
     const ephemeralKey = await jwk.create(header.parameters.epk);

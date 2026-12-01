@@ -7,6 +7,8 @@ import { KeyTypeBackend } from "../../jwa/jwk/key-type.backend.ts";
 import type { KeyType } from "../../jwa/jwk/key-type.type.ts";
 import type { GenerateOctetSequenceJsonWebKeyOptions } from "../../jwa/jwk/oct/generate-octet-sequence-jsonwebkey.options.ts";
 import type { OctetSequenceJsonWebKeyParameters } from "../../jwa/jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
+import type { GenerateOctetKeyPairJsonWebKeyOptions } from "../../jwa/jwk/okp/generate-octet-key-pair-jsonwebkey.options.ts";
+import type { OctetKeyPairJsonWebKeyParameters } from "../../jwa/jwk/okp/octet-key-pair.jsonwebkey.parameters.ts";
 import type { GenerateRsaJsonWebKeyOptions } from "../../jwa/jwk/rsa/generate-rsa-jsonwebkey.options.ts";
 import type { RsaJsonWebKeyParameters } from "../../jwa/jwk/rsa/rsa.jsonwebkey.parameters.ts";
 import type { JsonWebKeyParameters } from "../jsonwebkey.parameters.ts";
@@ -27,6 +29,22 @@ export async function generate(
   options: GenerateEllipticCurveJsonWebKeyOptions,
   parameters?: Partial<JsonWebKeyParameters>,
 ): Promise<JsonWebKey<EllipticCurveJsonWebKeyParameters>>;
+
+/**
+ * Generates an Octet Key Pair JSON Web Key based on the provided options.
+ *
+ * @param keyType JSON Web Key Key Type.
+ * @param options Octet Key Pair JSON Web Key Generation Options.
+ * @param parameters Optional additional JSON Web Key Parameters.
+ * @returns Generated Octet Key Pair JSON Web Key.
+ * @throws {InvalidJsonWebKeyError} The provided additional JSON Web Key Parameters is invalid.
+ * @throws {TypeError} One of the provided arguments is invalid.
+ */
+export async function generate(
+  keyType: "OKP",
+  options: GenerateOctetKeyPairJsonWebKeyOptions,
+  parameters?: Partial<JsonWebKeyParameters>,
+): Promise<JsonWebKey<OctetKeyPairJsonWebKeyParameters>>;
 
 /**
  * Generates an RSA JSON Web Key based on the provided options.
@@ -70,11 +88,11 @@ export async function generate(
  * @throws {InvalidJsonWebKeyError} The provided additional JSON Web Key Parameters is invalid.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function generate(
+export async function generate<T extends JsonWebKeyParameters>(
   keyType: KeyType,
   options: NodeJS.Dict<unknown>,
   parameters?: Partial<JsonWebKeyParameters>,
-): Promise<JsonWebKey>;
+): Promise<JsonWebKey<T>>;
 
 /**
  * Generates a JSON Web Key based on the provided options.
@@ -86,11 +104,11 @@ export async function generate(
  * @throws {InvalidJsonWebKeyError} The provided additional JSON Web Key Parameters is invalid.
  * @throws {TypeError} One of the provided arguments is invalid.
  */
-export async function generate(
+export async function generate<T extends JsonWebKeyParameters = JsonWebKeyParameters>(
   keyType: KeyType,
   options: NodeJS.Dict<unknown>,
   parameters: Partial<JsonWebKeyParameters> = {},
-): Promise<JsonWebKey> {
+): Promise<JsonWebKey<T>> {
   if (!Strings.isNonEmpty(keyType)) {
     throw new TypeError("The provided JSON Web Key Key Type is invalid.");
   }
@@ -101,5 +119,5 @@ export async function generate(
     throw new TypeError("The provided JSON Web Key Key Type is invalid.");
   }
 
-  return await keyTypeBackend.generate(options, parameters);
+  return (await keyTypeBackend.generate(options, parameters)) as JsonWebKey<T>;
 }

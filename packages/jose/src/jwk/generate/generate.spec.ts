@@ -26,6 +26,7 @@ const invalidKeyTypes: any[] = [
 
 const keyTypeAndOptions: [KeyType, NodeJS.Dict<unknown>][] = [
   ["EC", { curve: "P-256" }],
+  ["OKP", { curve: "Ed25519" }],
   ["RSA", { modulus: 2048 }],
   ["oct", { length: 256 }],
 ];

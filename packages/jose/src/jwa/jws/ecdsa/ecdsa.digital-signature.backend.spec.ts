@@ -6,7 +6,7 @@ import { InvalidJsonWebKeyError } from "../../../errors/invalid-jsonwebkey.error
 import { InvalidJsonWebSignatureError } from "../../../errors/invalid-jsonwebsignature.error.ts";
 import { JsonWebKey } from "../../../jwk/jsonwebkey.ts";
 import type { EllipticCurveJsonWebKeyParameters } from "../../jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
-import type { OctetSequenceJsonWebKeyParameters } from "../../jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
+import type { OctetKeyPairJsonWebKeyParameters } from "../../jwk/okp/octet-key-pair.jsonwebkey.parameters.ts";
 import type { DigitalSignatureAlgorithm } from "../digital-signature-algorithm.type.ts";
 import { ECDSADigitalSignatureBackend } from "./ecdsa.digital-signature.backend.ts";
 
@@ -37,9 +37,11 @@ describe("ECDSA Digital Signature Backend.", () => {
     y: "mnrPnCFTDkGdEwilabaqM7DzwlAFgetZTmP9ycHPxF8",
   });
 
-  const wrongKtyJsonWebKey = new JsonWebKey<OctetSequenceJsonWebKeyParameters>({
-    k: "la7U9KFcv2g17jSil25USwufXL2J_5UtDadwtcIUOU40n93dzZtwKpwajuqd9XMvGW1K_vn2_ygwbZUM7oAuOw",
-    kty: "oct",
+  const wrongKtyJsonWebKey = new JsonWebKey<OctetKeyPairJsonWebKeyParameters>({
+    crv: "Ed25519",
+    d: "tccuS3jrlRwPaNsn2YxpUuMCqvnlsIgy_T0S7qVmo-A",
+    kty: "OKP",
+    x: "aNoALKSUE1UsotuZvHUj1HEGqhpzLtsSTLmkBITDMAk",
   });
 
   const wrongSignature = Buffer.from("APwj7CgHdXxQsdUFm-JpLib8ufFZMWM0JeG7OboIhKc", "base64url");

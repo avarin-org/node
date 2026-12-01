@@ -9,6 +9,7 @@ import { InvalidJsonWebKeyError } from "../../../../errors/invalid-jsonwebkey.er
 import { JsonWebEncryptionHeader } from "../../../../jwe/header/jsonwebencryption.header.ts";
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import type { EllipticCurveJsonWebKeyParameters } from "../../../jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
+import type { OctetKeyPairJsonWebKeyParameters } from "../../../jwk/okp/octet-key-pair.jsonwebkey.parameters.ts";
 import type { RsaJsonWebKeyParameters } from "../../../jwk/rsa/rsa.jsonwebkey.parameters.ts";
 import { AESKWKeyManagementBackend } from "../aeskw/aeskw.key-management.backend.ts";
 import type { KeyManagementAlgorithm } from "../key-management-algorithm.type.ts";
@@ -46,6 +47,13 @@ const wrongKtyJsonWebKey = new JsonWebKey<RsaJsonWebKeyParameters>({
     "FDULNTMjjifc0dmuYP7ZcYAZXmRmoOpQuDr8s7OZY7TAqN0btMfA7RpUCWLT6TMR" +
     "QPX8GcyTxfbkOrSTFueKMHVNdXDtl068XXJ9mkjORiEmwlzqSBoxdeLWcNf_u20S" +
     "5JG5iK0nsm1uZYu-02XN-w",
+});
+
+const wrongCrvJsonWebKey = new JsonWebKey<OctetKeyPairJsonWebKeyParameters>({
+  crv: "Ed25519",
+  d: "S52ag71xVm7aw2EQA2TWAJGsLKAecKVz2oJJVyK9FPA",
+  kty: "OKP",
+  x: "g5p3LK1Mpb1lFnBDRlwvZPZSOnbGFSKnyngC7AOAsgE",
 });
 
 const invalidEpks: any[] = [
@@ -269,11 +277,21 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
 
         await expect(backend.wrap(contentEncryptionKey128Bits, wrongKtyJsonWebKey as any, header)).rejects.toThrow(
           error,
         );
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.wrap(contentEncryptionKey128Bits, wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -385,8 +403,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
+
         await expect(backend.unwrap(encryptedKey, wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.unwrap(encryptedKey, wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -503,9 +532,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
 
         await expect(backend.generateContentEncryptionKey(wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.generateContentEncryptionKey(wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -698,8 +737,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
+
         await expect(backend.wrap(contentEncryptionKey, wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.wrap(contentEncryptionKey, wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -792,8 +842,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
+
         await expect(backend.unwrap(encryptedKey, wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.unwrap(encryptedKey, wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -886,9 +947,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
 
         await expect(backend.generateContentEncryptionKey(wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.generateContentEncryptionKey(wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -1028,8 +1099,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
+
         await expect(backend.wrap(contentEncryptionKey, wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.wrap(contentEncryptionKey, wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -1122,8 +1204,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
+
         await expect(backend.unwrap(encryptedKey, wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.unwrap(encryptedKey, wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -1216,9 +1309,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
 
         await expect(backend.generateContentEncryptionKey(wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.generateContentEncryptionKey(wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -1358,8 +1461,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
+
         await expect(backend.wrap(contentEncryptionKey, wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.wrap(contentEncryptionKey, wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -1452,8 +1566,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
+
         await expect(backend.unwrap(encryptedKey, wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.unwrap(encryptedKey, wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(
@@ -1546,9 +1671,19 @@ describe("ECDH-ES Key Management Backend", () => {
       });
 
       it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
-        const error = new InvalidJsonWebKeyError('The Key Management Algorithm only accepts "EC" JSON Web Keys.');
+        const error = new InvalidJsonWebKeyError(
+          'The Key Management Algorithm only accepts "EC" and "OKP" JSON Web Keys.',
+        );
 
         await expect(backend.generateContentEncryptionKey(wrongKtyJsonWebKey as any, header)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Curve.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          'The JSON Web Key Parameter "crv" must be one of ["P-256", "P-384", "P-521", "X25519", "X448", "secp256k1"].',
+        );
+
+        await expect(backend.generateContentEncryptionKey(wrongCrvJsonWebKey, header)).rejects.toThrow(error);
       });
 
       it.each(invalidEpks)(

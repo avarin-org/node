@@ -127,7 +127,7 @@ describe("Octet Sequence Key Type Backend", () => {
 
       await expect(
         (async () => {
-          jsonWebKey = await backend.generate({ length: 256 }, { alg: "HS256", kid: "r7DSGf2hS0g8o4Zn", kty: "RSA" });
+          jsonWebKey = await backend.generate({ length: 256 }, { alg: "HS256", kid: "r7DSGf2hS0g8o4Zn", kty: "OKP" });
         })(),
       ).resolves.not.toThrow();
 

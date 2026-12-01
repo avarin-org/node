@@ -31,6 +31,10 @@ export { KeyTypeBackend } from "./jwk/key-type.backend.ts";
 export type { KeyOperation } from "./jwk/key-operation.type.ts";
 export type { KeyType } from "./jwk/key-type.type.ts";
 export type { OctetSequenceJsonWebKeyParameters } from "./jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
+export type { EdwardsCurve } from "./jwk/okp/edwards-curve.type.ts";
+export type { EdwardsMontgomeryCurve } from "./jwk/okp/edwards-montgomery-curve.type.ts";
+export type { MontgomeryCurve } from "./jwk/okp/montgomery-curve.type.ts";
+export type { OctetKeyPairJsonWebKeyParameters } from "./jwk/okp/octet-key-pair.jsonwebkey.parameters.ts";
 export type { PublicKeyUse } from "./jwk/public-key-use.type.ts";
 export type { RsaJsonWebKeyParameters } from "./jwk/rsa/rsa.jsonwebkey.parameters.ts";
 // #endregion
@@ -39,6 +43,7 @@ export type { RsaJsonWebKeyParameters } from "./jwk/rsa/rsa.jsonwebkey.parameter
 export type { DigitalSignatureAlgorithm } from "./jws/digital-signature-algorithm.type.ts";
 export { DigitalSignatureBackend } from "./jws/digital-signature.backend.ts";
 export { ECDSADigitalSignatureBackend } from "./jws/ecdsa/ecdsa.digital-signature.backend.ts";
+export { EdDSADigitalSignatureBackend } from "./jws/eddsa/eddsa.digital-signature.backend.ts";
 export { HMACDigitalSignatureBackend } from "./jws/hmac/hmac.digital-signature.backend.ts";
 export { NoneDigitalSignatureBackend } from "./jws/none/none.digital-signature.backend.ts";
 export { RSASSADigitalSignatureBackend } from "./jws/rsassa/rsassa.digital-signature.backend.ts";
