@@ -655,8 +655,8 @@ describe("ECDH-ES Key Management Backend", () => {
   describe("ECDH-ES+A128KW", () => {
     const backend = new ECDHESKeyManagementBackend("ECDH-ES+A128KW");
 
-    let aeskwWrapSpy: Mock<AESKWKeyManagementBackend["wrap"]>;
-    let aeskwUnwrapSpy: Mock<AESKWKeyManagementBackend["unwrap"]>;
+    let aeskwWrapSpy: Mock;
+    let aeskwUnwrapSpy: Mock;
 
     const contentEncryptionKey = Buffer.from("AAECAwQFBgcICQoLDA0ODw", "base64url");
 
@@ -704,8 +704,8 @@ describe("ECDH-ES Key Management Backend", () => {
     });
 
     beforeEach(() => {
-      aeskwWrapSpy = vi.spyOn(backend["aesKeyWrapBackend"]!, "wrap");
-      aeskwUnwrapSpy = vi.spyOn(backend["aesKeyWrapBackend"]!, "unwrap");
+      aeskwWrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "wrap");
+      aeskwUnwrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "unwrap");
 
       header = new JsonWebEncryptionHeader<ECDHESJsonWebEncryptionHeaderParameters>({
         alg: "ECDH-ES+A128KW",
@@ -1017,8 +1017,8 @@ describe("ECDH-ES Key Management Backend", () => {
   describe("ECDH-ES+A192KW", () => {
     const backend = new ECDHESKeyManagementBackend("ECDH-ES+A192KW");
 
-    let aeskwWrapSpy: Mock<AESKWKeyManagementBackend["wrap"]>;
-    let aeskwUnwrapSpy: Mock<AESKWKeyManagementBackend["unwrap"]>;
+    let aeskwWrapSpy: Mock;
+    let aeskwUnwrapSpy: Mock;
 
     const contentEncryptionKey = Buffer.from("AAECAwQFBgcICQoLDA0ODw", "base64url");
 
@@ -1066,8 +1066,8 @@ describe("ECDH-ES Key Management Backend", () => {
     });
 
     beforeEach(() => {
-      aeskwWrapSpy = vi.spyOn(backend["aesKeyWrapBackend"]!, "wrap");
-      aeskwUnwrapSpy = vi.spyOn(backend["aesKeyWrapBackend"]!, "unwrap");
+      aeskwWrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "wrap");
+      aeskwUnwrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "unwrap");
 
       header = new JsonWebEncryptionHeader<ECDHESJsonWebEncryptionHeaderParameters>({
         alg: "ECDH-ES+A192KW",
@@ -1379,8 +1379,8 @@ describe("ECDH-ES Key Management Backend", () => {
   describe("ECDH-ES+A256KW", () => {
     const backend = new ECDHESKeyManagementBackend("ECDH-ES+A256KW");
 
-    let aeskwWrapSpy: Mock<AESKWKeyManagementBackend["wrap"]>;
-    let aeskwUnwrapSpy: Mock<AESKWKeyManagementBackend["unwrap"]>;
+    let aeskwWrapSpy: Mock;
+    let aeskwUnwrapSpy: Mock;
 
     const contentEncryptionKey = Buffer.from("AAECAwQFBgcICQoLDA0ODw", "base64url");
 
@@ -1428,8 +1428,8 @@ describe("ECDH-ES Key Management Backend", () => {
     });
 
     beforeEach(() => {
-      aeskwWrapSpy = vi.spyOn(backend["aesKeyWrapBackend"]!, "wrap");
-      aeskwUnwrapSpy = vi.spyOn(backend["aesKeyWrapBackend"]!, "unwrap");
+      aeskwWrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "wrap");
+      aeskwUnwrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "unwrap");
 
       header = new JsonWebEncryptionHeader<ECDHESJsonWebEncryptionHeaderParameters>({
         alg: "ECDH-ES+A256KW",

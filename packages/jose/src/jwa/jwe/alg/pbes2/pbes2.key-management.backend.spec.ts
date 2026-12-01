@@ -92,8 +92,8 @@ describe("PBES2 Key Management Backend", () => {
   describe("PBES2-HS256+A128KW", () => {
     const backend = new PBES2KeyManagementBackend("PBES2-HS256+A128KW");
 
-    let aeskwWrapSpy: Mock<AESKWKeyManagementBackend["wrap"]>;
-    let aeskwUnwrapSpy: Mock<AESKWKeyManagementBackend["unwrap"]>;
+    let aeskwWrapSpy: Mock;
+    let aeskwUnwrapSpy: Mock;
 
     const encryptedKey = Buffer.from("TrqXOwuNUfDV9VPTNbyGvEJ9JMjefAVn-TR1uIxR9p6hsRQh9Tk7BA", "base64url");
 
@@ -119,8 +119,8 @@ describe("PBES2 Key Management Backend", () => {
     });
 
     beforeEach(() => {
-      aeskwWrapSpy = vi.spyOn(backend["aesKeyWrapBackend"], "wrap");
-      aeskwUnwrapSpy = vi.spyOn(backend["aesKeyWrapBackend"], "unwrap");
+      aeskwWrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "wrap");
+      aeskwUnwrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "unwrap");
 
       header = new JsonWebEncryptionHeader<PBES2JsonWebEncryptionHeaderParameters>({
         alg: "PBES2-HS256+A128KW",
@@ -246,8 +246,8 @@ describe("PBES2 Key Management Backend", () => {
   describe("PBES2-HS384+A192KW", () => {
     const backend = new PBES2KeyManagementBackend("PBES2-HS384+A192KW");
 
-    let aeskwWrapSpy: Mock<AESKWKeyManagementBackend["wrap"]>;
-    let aeskwUnwrapSpy: Mock<AESKWKeyManagementBackend["unwrap"]>;
+    let aeskwWrapSpy: Mock;
+    let aeskwUnwrapSpy: Mock;
 
     const encryptedKey = Buffer.from("QaWVsah2J1z6QQCWWF98wGuf-NB8lmsJyeLY7WxW5MtiCePRBTNbMA", "base64url");
 
@@ -273,8 +273,8 @@ describe("PBES2 Key Management Backend", () => {
     });
 
     beforeEach(() => {
-      aeskwWrapSpy = vi.spyOn(backend["aesKeyWrapBackend"], "wrap");
-      aeskwUnwrapSpy = vi.spyOn(backend["aesKeyWrapBackend"], "unwrap");
+      aeskwWrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "wrap");
+      aeskwUnwrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "unwrap");
 
       header = new JsonWebEncryptionHeader<PBES2JsonWebEncryptionHeaderParameters>({
         alg: "PBES2-HS384+A192KW",
@@ -400,8 +400,8 @@ describe("PBES2 Key Management Backend", () => {
   describe("PBES2-HS512+A256KW", () => {
     const backend = new PBES2KeyManagementBackend("PBES2-HS512+A256KW");
 
-    let aeskwWrapSpy: Mock<AESKWKeyManagementBackend["wrap"]>;
-    let aeskwUnwrapSpy: Mock<AESKWKeyManagementBackend["unwrap"]>;
+    let aeskwWrapSpy: Mock;
+    let aeskwUnwrapSpy: Mock;
 
     const encryptedKey = Buffer.from("T0eFFwZwsNPWK0y1j6TUd-EbvYGAq6uLtFKuhO3_eGsstZ4Uq3L8XQ", "base64url");
 
@@ -427,8 +427,8 @@ describe("PBES2 Key Management Backend", () => {
     });
 
     beforeEach(() => {
-      aeskwWrapSpy = vi.spyOn(backend["aesKeyWrapBackend"], "wrap");
-      aeskwUnwrapSpy = vi.spyOn(backend["aesKeyWrapBackend"], "unwrap");
+      aeskwWrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "wrap");
+      aeskwUnwrapSpy = vi.spyOn(AESKWKeyManagementBackend.prototype, "unwrap");
 
       header = new JsonWebEncryptionHeader<PBES2JsonWebEncryptionHeaderParameters>({
         alg: "PBES2-HS512+A256KW",
