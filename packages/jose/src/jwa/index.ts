@@ -46,6 +46,7 @@ export { DigitalSignatureBackend } from "./jws/digital-signature.backend.ts";
 export { ECDSADigitalSignatureBackend } from "./jws/ecdsa/ecdsa.digital-signature.backend.ts";
 export { EdDSADigitalSignatureBackend } from "./jws/eddsa/eddsa.digital-signature.backend.ts";
 export { HMACDigitalSignatureBackend } from "./jws/hmac/hmac.digital-signature.backend.ts";
+export { MLDSADigitalSignatureBackend } from "./jws/mldsa/mldsa.digital-signature.backend.ts";
 export { NoneDigitalSignatureBackend } from "./jws/none/none.digital-signature.backend.ts";
 export { RSASSADigitalSignatureBackend } from "./jws/rsassa/rsassa.digital-signature.backend.ts";
 // #endregion

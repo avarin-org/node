@@ -15,4 +15,4 @@ The following RFCs are implemented by this package:
 - [x] [RFC 8812 JSON Object Signing and Encryption (JOSE) Registration for Web Authentication (WebAuthn) Algorithms](https://www.rfc-editor.org/info/rfc8812/)
 - [x] [RFC 9278 JWK Thumbprint URI](https://www.rfc-editor.org/info/rfc9278/)
 - [x] [RFC 9864 Fully-Specified Algorithms for JSON Object Signing and Encryption (JOSE)](https://www.rfc-editor.org/info/rfc9864/)
-- [ ] [RFC 9964 ML-DSA for JSON Object Signing and Encryption (JOSE)](https://www.rfc-editor.org/info/rfc9964/)
+- [x] [RFC 9964 ML-DSA for JSON Object Signing and Encryption (JOSE)](https://www.rfc-editor.org/info/rfc9964/)
