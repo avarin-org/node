@@ -33,11 +33,13 @@ export class EllipticCurveKeyTypeBackend extends KeyTypeBackend<EllipticCurveJso
    * Supported JSON Web Key Elliptic Curves.
    *
    * @see {@link https://www.rfc-editor.org/rfc/rfc7518.html#section-6.2.1.1|RFC 7518 "crv" (Curve) Parameter}
+   * @see {@link https://www.rfc-editor.org/rfc/rfc8812.html#section-3.1|RFC 8812 JOSE secp256k1 Curve Key Representation}
    */
   readonly #curves: Record<EllipticCurve, string> = {
     "P-256": "prime256v1",
     "P-384": "secp384r1",
     "P-521": "secp521r1",
+    secp256k1: "secp256k1",
   };
 
   /**

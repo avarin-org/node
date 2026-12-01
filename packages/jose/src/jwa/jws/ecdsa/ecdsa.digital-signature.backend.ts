@@ -17,6 +17,7 @@ const verifyAsync = promisify(verify);
  * Implementation of the ECDSA Digital Signature Backend.
  *
  * @see {@link https://www.rfc-editor.org/rfc/rfc7518.html#section-3.4|RFC 7518 Digital Signature with ECDSA}
+ * @see {@link https://www.rfc-editor.org/rfc/rfc8812.html#section-3.2|RFC 8812 ECDSA Signature with secp256k1 Curve}
  */
 export class ECDSADigitalSignatureBackend extends DigitalSignatureBackend {
   /**
@@ -32,19 +33,22 @@ export class ECDSADigitalSignatureBackend extends DigitalSignatureBackend {
   /**
    * Mapping of the Digital Signature Algorithms to the respective Elliptic Curves.
    */
-  readonly #algorithmCurveMap: Record<Extract<DigitalSignatureAlgorithm, "ES256" | "ES384" | "ES512">, EllipticCurve> =
-    {
-      ES256: "P-256",
-      ES384: "P-384",
-      ES512: "P-521",
-    };
+  readonly #algorithmCurveMap: Record<
+    Extract<DigitalSignatureAlgorithm, "ES256" | "ES256K" | "ES384" | "ES512">,
+    EllipticCurve
+  > = {
+    ES256: "P-256",
+    ES256K: "secp256k1",
+    ES384: "P-384",
+    ES512: "P-521",
+  };
 
   /**
    * Instantiates a new ECDSA Digital Signature Backend.
    *
    * @param algorithm Digital Signature Algorithm.
    */
-  public constructor(algorithm: Extract<DigitalSignatureAlgorithm, "ES256" | "ES384" | "ES512">) {
+  public constructor(algorithm: Extract<DigitalSignatureAlgorithm, "ES256" | "ES256K" | "ES384" | "ES512">) {
     super(algorithm);
 
     const bitSize = Number.parseInt(algorithm.substring(2, 5), 10);

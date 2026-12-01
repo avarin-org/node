@@ -9,6 +9,7 @@ import { RSASSADigitalSignatureBackend } from "./rsassa/rsassa.digital-signature
  */
 export const DIGITAL_SIGNATURE_BACKEND_REGISTRY: DigitalSignatureBackend[] = [
   new ECDSADigitalSignatureBackend("ES256"),
+  new ECDSADigitalSignatureBackend("ES256K"),
   new ECDSADigitalSignatureBackend("ES384"),
   new ECDSADigitalSignatureBackend("ES512"),
   new HMACDigitalSignatureBackend("HS256"),

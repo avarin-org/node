@@ -181,6 +181,141 @@ describe("ECDSA Digital Signature Backend.", () => {
     });
   });
 
+  describe("ES256K", () => {
+    const backend = new ECDSADigitalSignatureBackend("ES256K");
+
+    const publicJsonWebKey = new JsonWebKey<EllipticCurveJsonWebKeyParameters>({
+      crv: "secp256k1",
+      kty: "EC",
+      x: "cVoZG6ar2ubapq6oQY4PmfQBJxA0KSpdD9a9Zrh7LDs",
+      y: "X4-9Mjy0NMjTQTdZFuG3xYd52ClKShWrKTaJkXxgdN4",
+    });
+
+    const privateJsonWebKey = new JsonWebKey<EllipticCurveJsonWebKeyParameters>({
+      ...publicJsonWebKey.parameters,
+      d: "nwW3RLFW8c3kxI8d6SrH6mB6UwlqcyOr5HZL-oprBTk",
+    });
+
+    let signature!: Buffer;
+
+    const wrongCrvJsonWebKey = new JsonWebKey<EllipticCurveJsonWebKeyParameters>({
+      crv: "P-384",
+      kty: "EC",
+      x: "WQHUcjVyE63vMl-SJNYYmqgYkJKkNGOctFcD368nyI2DogjP-34teV5KUZo82AxT",
+      y: "T4hHQx5WkQxjInUkQ1mMBu9iOw_ICOC5wh8QP79BRi-UPYfMP0z7b-LODdijwwFb",
+    });
+
+    const wrongJsonWebKey = new JsonWebKey<EllipticCurveJsonWebKeyParameters>({
+      crv: "secp256k1",
+      kty: "EC",
+      x: "9u4Dfjc7_AXK6mbOEHwAaGgRufMXNjrq5ErcKZAEyAg",
+      y: "W9v1MWHTQTBzIeDQ-BLEQOK92-EWcUf5lAdv_bHQOMA",
+    });
+
+    describe("name", () => {
+      it('should have "ES256K" as its value.', () => {
+        expect(backend.name).toBe<DigitalSignatureAlgorithm>("ES256K");
+      });
+    });
+
+    describe("sign()", () => {
+      it.each(invalidJsonWebKeys)(
+        "should throw when the provided JSON Web Key cannot be used by the Digital Signature Algorithm.",
+        async (jsonWebKey) => {
+          const error = new InvalidJsonWebKeyError(
+            "The provided JSON Web Key cannot be used by the Digital Signature Algorithm.",
+          );
+
+          await expect(backend.sign(message, jsonWebKey)).rejects.toThrow(error);
+        },
+      );
+
+      it('should throw when the provided JSON Web Key Parameter "alg" does not match the Digital Signature Algorithm.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          "The provided JSON Web Key cannot be used by the Digital Signature Algorithm.",
+        );
+
+        await expect(backend.sign(message, wrongAlgJsonWebKey)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
+        const error = new InvalidJsonWebKeyError('The Digital Signature Algorithm only accepts "EC" JSON Web Keys.');
+        await expect(backend.sign(message, wrongKtyJsonWebKey as any)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Elliptic Curve.', async () => {
+        const error = new InvalidJsonWebKeyError('The JSON Web Key Parameter "crv" must be "secp256k1".');
+        await expect(backend.sign(message, wrongCrvJsonWebKey)).rejects.toThrow(error);
+      });
+
+      it("should throw when the provided JSON Web Key is not a Private Key.", async () => {
+        const error = new InvalidJsonWebKeyError("The provided JSON Web Key cannot be used to sign a Message.");
+        await expect(backend.sign(message, publicJsonWebKey)).rejects.toThrow(error);
+      });
+
+      it("should sign the provided Message.", async () => {
+        await expect(
+          (async () => {
+            signature = await backend.sign(message, privateJsonWebKey);
+          })(),
+        ).resolves.not.toThrow();
+
+        expect(signature).toBeInstanceOf(Buffer);
+        expect(signature).toHaveLength(64);
+      });
+    });
+
+    describe("verify()", () => {
+      it.each(invalidJsonWebKeys)(
+        "should throw when the provided JSON Web Key cannot be used by the Digital Signature Algorithm.",
+        async (jsonwebkey) => {
+          const error = new InvalidJsonWebKeyError(
+            "The provided JSON Web Key cannot be used by the Digital Signature Algorithm.",
+          );
+
+          await expect(backend.verify(signature, message, jsonwebkey)).rejects.toThrow(error);
+        },
+      );
+
+      it('should throw when the provided JSON Web Key Parameter "alg" does not match the Digital Signature Algorithm.', async () => {
+        const error = new InvalidJsonWebKeyError(
+          "The provided JSON Web Key cannot be used by the Digital Signature Algorithm.",
+        );
+
+        await expect(backend.verify(signature, message, wrongAlgJsonWebKey)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "kty" does not match the required JSON Web Key Key Type.', async () => {
+        const error = new InvalidJsonWebKeyError('The Digital Signature Algorithm only accepts "EC" JSON Web Keys.');
+        await expect(backend.verify(signature, message, wrongKtyJsonWebKey as any)).rejects.toThrow(error);
+      });
+
+      it('should throw when the provided JSON Web Key Parameter "crv" does not match the required JSON Web Key Elliptic Curve.', async () => {
+        const error = new InvalidJsonWebKeyError('The JSON Web Key Parameter "crv" must be "secp256k1".');
+        await expect(backend.verify(signature, message, wrongCrvJsonWebKey)).rejects.toThrow(error);
+      });
+
+      it("should throw when the provided Signature is invalid.", async () => {
+        const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
+        await expect(backend.verify(wrongSignature, message, publicJsonWebKey)).rejects.toThrow(error);
+      });
+
+      it("should throw when the provided Message is invalid.", async () => {
+        const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
+        await expect(backend.verify(signature, wrongMessage, publicJsonWebKey)).rejects.toThrow(error);
+      });
+
+      it("should throw when the provided JSON Web Key is invalid.", async () => {
+        const error = new InvalidJsonWebSignatureError("The provided JSON Web Signature is invalid.");
+        await expect(backend.verify(signature, message, wrongJsonWebKey)).rejects.toThrow(error);
+      });
+
+      it("should not throw when the provided Signature matches the provided Message.", async () => {
+        await expect(backend.verify(signature, message, publicJsonWebKey)).resolves.not.toThrow();
+      });
+    });
+  });
+
   describe("ES384", () => {
     const backend = new ECDSADigitalSignatureBackend("ES384");
 

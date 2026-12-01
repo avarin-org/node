@@ -3,11 +3,11 @@ import type { Constructor } from "@avarin/primitives/types";
 
 import { InvalidJsonWebTokenError } from "../../../../errors/invalid-jsonwebtoken.error.ts";
 import type { JsonWebEncryptionHeaderParameters } from "../../../../jwe/header/jsonwebencryption.header.parameters.ts";
-import type { JsonWebEncryptionHeader } from "../../../../jwe/index.ts";
+import type { JsonWebEncryptionHeader } from "../../../../jwe/header/jsonwebencryption.header.ts";
 import { jwe } from "../../../../jwe/index.ts";
 import { claims as jwtClaims } from "../../../claims/index.ts";
-import { JsonWebTokenClaims } from "../../../claims/jsonwebtoken.claims.js";
 import type { JsonWebTokenClaimsParameters } from "../../../claims/jsonwebtoken.claims.parameters.ts";
+import { JsonWebTokenClaims } from "../../../claims/jsonwebtoken.claims.ts";
 import type { SerializeOptions } from "./serialize.options.ts";
 
 function validateOptions(options: SerializeOptions): void {

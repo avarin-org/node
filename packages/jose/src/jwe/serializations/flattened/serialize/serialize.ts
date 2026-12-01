@@ -11,8 +11,8 @@ import { CompressionBackend } from "../../../../jwa/jwe/zip/compression.backend.
 import { JsonWebKey } from "../../../../jwk/jsonwebkey.ts";
 import { checkPartialJoseHeader } from "../../../../utils/check-partial-jose-header/check-partial-jose-header.ts";
 import { header } from "../../../header/index.ts";
-import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.js";
 import type { JsonWebEncryptionHeaderParameters } from "../../../header/jsonwebencryption.header.parameters.ts";
+import { JsonWebEncryptionHeader } from "../../../header/jsonwebencryption.header.ts";
 import type { FlattenedJsonWebEncryptionHeaders } from "../flattened.jsonwebencryption.headers.ts";
 import type { FlattenedJsonWebEncryptionToken } from "../flattened.jsonwebencryption.token.ts";
 import type { SerializeOptions } from "./serialize.options.ts";

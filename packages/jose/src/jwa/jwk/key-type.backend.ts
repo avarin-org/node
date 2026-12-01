@@ -73,6 +73,7 @@ export abstract class KeyTypeBackend<T extends JsonWebKeyParameters = JsonWebKey
     "ECDH-ES+A192KW",
     "ECDH-ES+A256KW",
     "ES256",
+    "ES256K",
     "ES384",
     "ES512",
     "HS256",
