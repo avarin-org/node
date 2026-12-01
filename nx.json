@@ -83,7 +83,7 @@
     },
     "groups": {
       "miscellaneous": {
-        "projects": ["primitives"],
+        "projects": ["jose", "primitives"],
         "projectsRelationship": "independent"
       }
     },
