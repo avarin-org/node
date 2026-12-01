@@ -1,5 +1,7 @@
 import { Strings } from "@avarin/primitives/strings";
 
+import type { AlgorithmKeyPairJsonWebKeyParameters } from "../../jwa/jwk/akp/algorithm-key-pair.jsonwebkey.parameters.ts";
+import type { GenerateAlgorithmKeyPairJsonWebKeyOptions } from "../../jwa/jwk/akp/generate-algorithm-key-pair-jsonwebkey.options.ts";
 import type { EllipticCurveJsonWebKeyParameters } from "../../jwa/jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
 import type { GenerateEllipticCurveJsonWebKeyOptions } from "../../jwa/jwk/ec/generate-elliptic-curve-jsonwebkey.options.ts";
 import { KEY_TYPE_BACKEND_REGISTRY } from "../../jwa/jwk/key-type.backend.registry.ts";
@@ -13,6 +15,22 @@ import type { GenerateRsaJsonWebKeyOptions } from "../../jwa/jwk/rsa/generate-rs
 import type { RsaJsonWebKeyParameters } from "../../jwa/jwk/rsa/rsa.jsonwebkey.parameters.ts";
 import type { JsonWebKeyParameters } from "../jsonwebkey.parameters.ts";
 import type { JsonWebKey } from "../jsonwebkey.ts";
+
+/**
+ * Generates an Algorithm Key Pair JSON Web Key based on the provided options.
+ *
+ * @param keyType JSON Web Key Key Type.
+ * @param options Algorithm Key Pair JSON Web Key Generation Options.
+ * @param parameters Optional additional JSON Web Key Parameters.
+ * @returns Generated Algorithm Key Pair JSON Web Key.
+ * @throws {InvalidJsonWebKeyError} The provided additional JSON Web Key Parameters is invalid.
+ * @throws {TypeError} One of the provided arguments is invalid.
+ */
+export async function generate(
+  keyType: "AKP",
+  options: GenerateAlgorithmKeyPairJsonWebKeyOptions,
+  parameters?: Partial<JsonWebKeyParameters>,
+): Promise<JsonWebKey<AlgorithmKeyPairJsonWebKeyParameters>>;
 
 /**
  * Generates an Elliptic Curve JSON Web Key based on the provided options.

@@ -4,6 +4,11 @@ import { X509Certificate } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { InvalidJsonWebKeyError } from "../../errors/invalid-jsonwebkey.error.ts";
+import type { AlgorithmKeyPairJsonWebKeyParameters } from "../../jwa/jwk/akp/algorithm-key-pair.jsonwebkey.parameters.ts";
+import type { EllipticCurveJsonWebKeyParameters } from "../../jwa/jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
+import type { OctetSequenceJsonWebKeyParameters } from "../../jwa/jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
+import type { OctetKeyPairJsonWebKeyParameters } from "../../jwa/jwk/okp/octet-key-pair.jsonwebkey.parameters.ts";
+import type { RsaJsonWebKeyParameters } from "../../jwa/jwk/rsa/rsa.jsonwebkey.parameters.ts";
 import type { JsonWebKeyParameters } from "../jsonwebkey.parameters.ts";
 import type { JsonWebKey } from "../jsonwebkey.ts";
 import { create } from "./create.ts";
@@ -38,14 +43,59 @@ const invalidAdditionalParameters: any[] = [
 ];
 
 describe("create()", () => {
-  const ellipticCurveParameters: JsonWebKeyParameters = {
+  const algorithmKeyPairParameters: AlgorithmKeyPairJsonWebKeyParameters = {
+    alg: "ML-DSA-44",
+    kty: "AKP",
+    pub:
+      "SHqtrwlCJ1gF7JT3jW7oAveIwjj0XY6wRNOXtJWRQd4ZaOh2VXQV5__KV1dKXYMi" +
+      "ohkt8TpOUcQZgliyZUIDJc-Y2hBnuyYuZA3DgJFAbHtS6xr_ATz38zu3RIQW8X3i" +
+      "0Y-nXTQ0WQESf6KnoO18iqFzddfOE0yzDi_jlXOvyVYfSm5PMfV5O3VZsZouVwez" +
+      "q-mbN6Z8Ex49_IwlwaovEFLqa8ZAX27B007mEF7x4-wiZWFODRQsZKXGCQ2qMUVC" +
+      "uHaLc7wTuqbByGYMMh6fSe8v5LibZOKPsa50I1NmzJ-ANI1Mlww7dkaeKxlOg60Y" +
+      "z71GQPh4sN6duJoYdSKneo1aBFPWPAdXeyYaFAWtRt4DWBTKIRr02ZM7Bt0mhkfC" +
+      "CYKHUrRNO6ZbyjHn2ewrgDqAk9-NzCYI3RIdXck4fjendv6tat-35RCNyk_Lp9zj" +
+      "-VvV6EwFCdVGkezbQT1EOuV7KUXOFUE4ETU1nlaA1oM7lNOKK7V3lFBxG_P3HsNN" +
+      "gxE16tiWweFB_ygD_pAiYK9wOLZ9A8F-60hnncpb_Oitqp8_KDV5pZlBLoZox1fB" +
+      "02ZCccjU_q76VRNf-N4-VOJazz692IglCy52NNQkPdXP7p-7nYT9ED_rs6PnjM32" +
+      "iZiQBRK_ccjPEVFOONyBIlQxN2tWy1cLiDgfWPnxalUJ2QL_uwbQ1RLEAM6qXk4S" +
+      "VDv6hHKdCM8C2HJG0wlIHsggHUt1rqlUGOYK6Ca_uKc1zFJNEehGiQGVjmn3RZV5" +
+      "Iykiu8ddBiedtxy2Wn0hp2whAEcbBtCu1J4VEuhCmx3C8YGKCh_nSiIa4NbufIJy" +
+      "aAxEQYhdHkWhIjWz_ck3pxR9EVtMT2R_CLKS4vS4XgQiBzkKEVJSFuU25HCcKROC" +
+      "hXu5N8z8YlrUeHI0C-qpDq1uiDpgOTdLWk-AiF6hdGXx8b02akIohVd_qHKWNeVC" +
+      "L3mkfbyIkKtTgMZPoJvL5N1LbHjaS2dn_bq0i4vRaMrwLOIfStdBrcV9oJVenQgZ" +
+      "2TEWa8FL-rjw3gi1yUFp0je1SSq8yizkvR2MmTzvLldE01ks39pGsfvFAXN8tSA6" +
+      "fROQAeVxiH7TSpLVdwr6gXa93s-VCL3lOoqfpAlFkjafad4_JQjhsHKLOmhuwRkK" +
+      "VQiWS-f-EKY1d_VeEvjd74VBJ0XbggRVI0FHkoeVgs2GZMP6w7QYjqV3VCq_togT" +
+      "QILCocCu_7XQQd0k6d2YCNJFhI1pgI7QQB-CQxkMK6Tq3hHuxJLEN1g5ICXqE6Lc" +
+      "Uec-ztN605mOq_LxIJ5NEvP2VloRyzoPPBu274HqlGA-MfJ5hX58jvSajmQDspo_" +
+      "NQ9i_cjXCjhhDvSgrAgotGBdoz_0TNMRI7QV3OvsTXjsFZ0_HxS6LMe1tRAg3FVc" +
+      "rwgrfBAwBc3Mx8-C5GK6IF65_HuBudV8LRkhNjAGfoHpgJECy3EGBAvp_0sDLkAV" +
+      "OGmoP9QOLszy0EKXZw1SxrxiagaJDVYigIIH_3TscemWib1zeqKb5_OQGRS3jV_A" +
+      "7weI8u1lJPiuZUar8j1_vqWbJBe_-YJ8Drmd-tg1vMEUO6TuujklLUtOPb3nNSPN" +
+      "2MITBeb7oE4XfF_HeNcsMc5LcFiA3sgTM7eUknQFcrGNtojYA9VAFsF4oI_k3ryC" +
+      "j1jqZSyl3pzlhhICd4I-outapdweotASYmtMoVzaF11I6JCBtLkv-3FERgYB1pba" +
+      "mecuNVwnZLlnCTEeTSFZ4w",
+  };
+
+  const ellipticCurveParameters: EllipticCurveJsonWebKeyParameters = {
     crv: "P-256",
     kty: "EC",
     x: "4c_cS6IT6jaVQeobt_6BDCTmzBaBOTmmiSCpjd5a6Og",
     y: "mnrPnCFTDkGdEwilabaqM7DzwlAFgetZTmP9ycHPxF8",
   };
 
-  const rsaParameters: JsonWebKeyParameters = {
+  const octetKeyPairParameters: OctetKeyPairJsonWebKeyParameters = {
+    crv: "Ed25519",
+    kty: "OKP",
+    x: "aNoALKSUE1UsotuZvHUj1HEGqhpzLtsSTLmkBITDMAk",
+  };
+
+  const octetSequenceParameters: OctetSequenceJsonWebKeyParameters = {
+    k: "qDM80igvja4Tg_tNsEuWDhl2bMM6_NgJEldFhIEuwqQ",
+    kty: "oct",
+  };
+
+  const rsaParameters: RsaJsonWebKeyParameters = {
     e: "AQAB",
     kty: "RSA",
     n:
@@ -55,11 +105,6 @@ describe("create()", () => {
       "FDULNTMjjifc0dmuYP7ZcYAZXmRmoOpQuDr8s7OZY7TAqN0btMfA7RpUCWLT6TMR" +
       "QPX8GcyTxfbkOrSTFueKMHVNdXDtl068XXJ9mkjORiEmwlzqSBoxdeLWcNf_u20S" +
       "5JG5iK0nsm1uZYu-02XN-w",
-  };
-
-  const octetSequenceParameters: JsonWebKeyParameters = {
-    k: "qDM80igvja4Tg_tNsEuWDhl2bMM6_NgJEldFhIEuwqQ",
-    kty: "oct",
   };
 
   const parameters: JsonWebKeyParameters = {
@@ -177,6 +222,19 @@ describe("create()", () => {
     },
   );
 
+  it("should return an Algorithm Key Pair JSON Web Key.", async () => {
+    let jsonWebKey!: JsonWebKey;
+
+    await expect(
+      (async () => {
+        jsonWebKey = await create(algorithmKeyPairParameters);
+      })(),
+    ).resolves.not.toThrow();
+
+    expect(jsonWebKey.parameters).toStrictEqual(algorithmKeyPairParameters);
+    expect(jsonWebKey.certificateChain).toBeNull();
+  });
+
   it("should return an Elliptic Curve JSON Web Key.", async () => {
     let jsonWebKey!: JsonWebKey;
 
@@ -190,16 +248,16 @@ describe("create()", () => {
     expect(jsonWebKey.certificateChain).toBeNull();
   });
 
-  it("should return an RSA JSON Web Key.", async () => {
+  it("should return an Octet Key Pair JSON Web Key.", async () => {
     let jsonWebKey!: JsonWebKey;
 
     await expect(
       (async () => {
-        jsonWebKey = await create(rsaParameters);
+        jsonWebKey = await create(octetKeyPairParameters);
       })(),
     ).resolves.not.toThrow();
 
-    expect(jsonWebKey.parameters).toStrictEqual(rsaParameters);
+    expect(jsonWebKey.parameters).toStrictEqual(octetKeyPairParameters);
     expect(jsonWebKey.certificateChain).toBeNull();
   });
 
@@ -213,6 +271,19 @@ describe("create()", () => {
     ).resolves.not.toThrow();
 
     expect(jsonWebKey.parameters).toStrictEqual(octetSequenceParameters);
+    expect(jsonWebKey.certificateChain).toBeNull();
+  });
+
+  it("should return an RSA JSON Web Key.", async () => {
+    let jsonWebKey!: JsonWebKey;
+
+    await expect(
+      (async () => {
+        jsonWebKey = await create(rsaParameters);
+      })(),
+    ).resolves.not.toThrow();
+
+    expect(jsonWebKey.parameters).toStrictEqual(rsaParameters);
     expect(jsonWebKey.certificateChain).toBeNull();
   });
 

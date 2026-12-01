@@ -1,6 +1,7 @@
 import { Objects } from "@avarin/primitives/objects";
 
 import { InvalidJsonWebKeyError } from "../../errors/invalid-jsonwebkey.error.ts";
+import type { AlgorithmKeyPairJsonWebKeyParameters } from "../../jwa/jwk/akp/algorithm-key-pair.jsonwebkey.parameters.ts";
 import type { EllipticCurveJsonWebKeyParameters } from "../../jwa/jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
 import type { OctetSequenceJsonWebKeyParameters } from "../../jwa/jwk/oct/octet-sequence.jsonwebkey.parameters.ts";
 import type { OctetKeyPairJsonWebKeyParameters } from "../../jwa/jwk/okp/octet-key-pair.jsonwebkey.parameters.ts";
@@ -9,6 +10,19 @@ import { getX509CertificateChain } from "../../utils/get-x509-certificate-chain/
 import { validateJsonWebKeyAndX509CertificateChain } from "../../utils/validate-jsonwebkey-and-x509-certificate-chain/validate-jsonwebkey-and-x509-certificate-chain.ts";
 import type { JsonWebKeyParameters } from "../jsonwebkey.parameters.ts";
 import { JsonWebKey } from "../jsonwebkey.ts";
+
+/**
+ * Creates an Algorithm Key Pair JSON Web Key based on the provided Parameters.
+ *
+ * @param parameters Algorithm Key Pair JSON Web Key Parameters.
+ * @param additionalParameters Optional additional JSON Web Key Parameters.
+ * @returns Algorithm Key Pair JSON Web Key.
+ * @throws {InvalidJsonWebKeyError} The provided JSON Web Key Parameters is invalid.
+ */
+export async function create(
+  parameters: AlgorithmKeyPairJsonWebKeyParameters,
+  additionalParameters?: Partial<JsonWebKeyParameters>,
+): Promise<JsonWebKey<AlgorithmKeyPairJsonWebKeyParameters>>;
 
 /**
  * Creates an Elliptic Curve JSON Web Key based on the provided Parameters.

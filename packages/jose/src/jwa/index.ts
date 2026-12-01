@@ -24,6 +24,7 @@ export { DEFCompressionBackend } from "./jwe/zip/def/def.compression.backend.ts"
 // #endregion
 
 // #region JSON Web Key
+export type { AlgorithmKeyPairJsonWebKeyParameters } from "./jwk/akp/algorithm-key-pair.jsonwebkey.parameters.ts";
 export type { Curve } from "./jwk/curve.type.ts";
 export type { EllipticCurveJsonWebKeyParameters } from "./jwk/ec/elliptic-curve.jsonwebkey.parameters.ts";
 export type { EllipticCurve } from "./jwk/ec/elliptic-curve.type.ts";
