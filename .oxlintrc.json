@@ -85,6 +85,7 @@
       { "ignoreDifferentlyNamedParameters": true, "ignoreOverloadsWithDifferentJSDoc": true }
     ],
     "unicorn/max-nested-calls": "allow",
+    "unicorn/no-abusive-eslint-disable": "allow",
     "unicorn/no-array-for-each": "allow",
     "unicorn/no-null": "allow",
     "unicorn/no-typeof-undefined": "allow",
@@ -100,6 +101,7 @@
     "vitest/prefer-expect-assertions": "allow",
     "vitest/prefer-importing-vitest-globals": "allow",
     "vitest/prefer-lowercase-title": "allow",
+    "vitest/prefer-spy-on": "allow",
     "vitest/prefer-to-be-falsy": "allow",
     "vitest/prefer-to-be-truthy": "allow",
     "vitest/require-mock-type-parameters": "allow",

@@ -83,6 +83,30 @@ export class JsonWebKey<T extends JsonWebKeyParameters = JsonWebKeyParameters> {
   }
 
   /**
+   * Calculates the JSON Web Key Thumbprint according to
+   * {@link https://www.rfc-editor.org/rfc/rfc7638.html|RFC 7638 JSON Web Key (JWK) Thumbprint}.
+   *
+   * @default hash sha-256
+   * @param hash Hash function supported by OpenSSL used to generate the Thumbprint.
+   * @returns Generated Thumbprint.
+   */
+  public getThumbprint(hash = "sha-256"): Buffer {
+    return this.#backend.getThumbprint(this.#parameters, hash);
+  }
+
+  /**
+   * Calculates the JSON Web Key Thumbprint URI according to
+   * {@link https://www.rfc-editor.org/rfc/rfc9278.html|RFC 9278 JWK Thumbprint URI}.
+   *
+   * @default hash sha-256
+   * @param hash Hash function supported by OpenSSL used to generate the Thumbprint.
+   * @returns Generated Thumbprint URI.
+   */
+  public getThumbprintURI(hash = "sha-256"): string {
+    return `urn:ietf:params:oauth:jwk-thumbprint:${hash}:${this.getThumbprint(hash).toString("base64url")}`;
+  }
+
+  /**
    * Returns the JSON Web Key Parameters.
    *
    * @default exportPrivate false

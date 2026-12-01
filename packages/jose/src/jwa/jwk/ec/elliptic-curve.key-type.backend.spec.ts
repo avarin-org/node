@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import * as crypto from "node:crypto";
 import { KeyObject } from "node:crypto";
 import type { KeyObjectType } from "node:crypto";
 
@@ -10,6 +11,11 @@ import { JsonWebKey } from "../../../jwk/jsonwebkey.ts";
 import { KeyTypeBackend } from "../key-type.backend.ts";
 import type { EllipticCurveJsonWebKeyParameters } from "./elliptic-curve.jsonwebkey.parameters.ts";
 import { EllipticCurveKeyTypeBackend } from "./elliptic-curve.key-type.backend.ts";
+
+vi.mock(import("node:crypto"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, createHash: vi.fn(actual.createHash) };
+});
 
 const invalidGenerateOptions: any[] = [
   undefined,
@@ -50,6 +56,8 @@ const invalidDs: any[] = [undefined, null, true, 1, 1.2, 1n, Symbol("a"), Buffer
 describe("Elliptic Curve Key Type Backend", () => {
   const backend = new EllipticCurveKeyTypeBackend();
 
+  let createHashSpy: Mock;
+
   const publicParameters: EllipticCurveJsonWebKeyParameters = {
     crv: "P-256",
     kty: "EC",
@@ -61,6 +69,10 @@ describe("Elliptic Curve Key Type Backend", () => {
     ...publicParameters,
     d: "bwVX6Vx-TOfGKYOPAcu2xhaj3JUzs-McsC-suaHnFBo",
   };
+
+  beforeEach(() => {
+    createHashSpy = vi.spyOn(crypto, "createHash");
+  });
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -158,6 +170,34 @@ describe("Elliptic Curve Key Type Backend", () => {
   describe("getPrivateParameters()", () => {
     it('should return ["d"].', () => {
       expect(backend.getPrivateParameters()).toStrictEqual(["d"]);
+    });
+  });
+
+  describe("getThumbprint()", () => {
+    it("should return the Thumbprint of the Public Elliptic Curve JSON Web Key.", () => {
+      expect(backend.getThumbprint(publicParameters).toString("base64url")).toBe(
+        "LHM5p37TAesdI-tFqs7LOmDufKjrU0nq1jFRwI_7mvI",
+      );
+
+      expect(createHashSpy).toHaveBeenCalledOnce();
+    });
+
+    it("should return the Thumbprint of the Private Elliptic Curve JSON Web Key.", () => {
+      expect(backend.getThumbprint(privateParameters).toString("base64url")).toBe(
+        "LHM5p37TAesdI-tFqs7LOmDufKjrU0nq1jFRwI_7mvI",
+      );
+
+      expect(createHashSpy).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("getThumbprintParameters()", () => {
+    it("should return the JSON Web Key Thumbprint Parameters of the provided Public Elliptic Curve JSON Web Key.", async () => {
+      expect(backend["getThumbprintParameters"](publicParameters)).toStrictEqual(publicParameters);
+    });
+
+    it("should return the JSON Web Key Thumbprint Parameters of the provided Private Elliptic Curve JSON Web Key.", async () => {
+      expect(backend["getThumbprintParameters"](privateParameters)).toStrictEqual(publicParameters);
     });
   });
 

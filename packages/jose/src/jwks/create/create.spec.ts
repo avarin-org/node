@@ -110,82 +110,77 @@ const duplicateKeyIdentifiers: JsonWebKey[] = [
 ];
 
 describe("create()", () => {
-  describe("constructor", () => {
-    it.each(invalidKeys)("should throw when the provided JSON Web Keys is invalid.", async (keys) => {
-      const error = new InvalidJsonWebKeySetError("The provided JSON Web Keys is invalid.");
-      await expect(create(keys)).rejects.toThrow(error);
-    });
+  it.each(invalidKeys)("should throw when the provided JSON Web Keys is invalid.", async (keys) => {
+    const error = new InvalidJsonWebKeySetError("The provided JSON Web Keys is invalid.");
+    await expect(create(keys)).rejects.toThrow(error);
+  });
 
-    it("should throw when the provided JSON Web Keys have duplicate Keys or Identifiers.", async () => {
-      const error = new InvalidJsonWebKeySetError("The use of duplicate JSON Web Keys is forbidden.");
-      await expect(create(duplicateKeyIdentifiers)).rejects.toThrow(error);
-    });
+  it("should throw when the provided JSON Web Keys have duplicate Keys or Identifiers.", async () => {
+    const error = new InvalidJsonWebKeySetError("The use of duplicate JSON Web Keys is forbidden.");
+    await expect(create(duplicateKeyIdentifiers)).rejects.toThrow(error);
+  });
 
-    it.each(invalidParameters)(
-      "should throw when the provided JSON Web Key Set Parameters is invalid.",
-      async (parameters) => {
-        const error = new InvalidJsonWebKeySetError("The provided JSON Web Key Set Parameters is invalid.");
-        await expect(create(parameters)).rejects.toThrow(error);
-      },
-    );
+  it.each(invalidParameters)(
+    "should throw when the provided JSON Web Key Set Parameters is invalid.",
+    async (parameters) => {
+      const error = new InvalidJsonWebKeySetError("The provided JSON Web Key Set Parameters is invalid.");
+      await expect(create(parameters)).rejects.toThrow(error);
+    },
+  );
 
-    it.each(invalidJsonWebKeySetParameters)(
-      'should throw when the provided JSON Web Key Set Parameter "keys" is invalid.',
-      async (keys) => {
-        const error = new InvalidJsonWebKeySetError('Invalid JSON Web Key Set Parameter "keys".');
-        await expect(create({ keys })).rejects.toThrow(error);
-      },
-    );
-
-    it("should throw when the provided JSON Web Key Set have duplicate Keys or Identifiers.", async () => {
+  it.each(invalidJsonWebKeySetParameters)(
+    'should throw when the provided JSON Web Key Set Parameter "keys" is invalid.',
+    async (keys) => {
       const error = new InvalidJsonWebKeySetError('Invalid JSON Web Key Set Parameter "keys".');
-      await expect(create({ keys: duplicateKeyIdentifiers.map((key) => key.parameters) })).rejects.toThrow(error);
+      await expect(create({ keys })).rejects.toThrow(error);
+    },
+  );
+
+  it("should throw when the provided JSON Web Key Set have duplicate Keys or Identifiers.", async () => {
+    const error = new InvalidJsonWebKeySetError('Invalid JSON Web Key Set Parameter "keys".');
+    await expect(create({ keys: duplicateKeyIdentifiers.map((key) => key.parameters) })).rejects.toThrow(error);
+  });
+
+  it("should return a JSON Web Key Set from the provided JSON Web Keys.", async () => {
+    let jsonWebKeySet!: JsonWebKeySet;
+
+    const keys: JsonWebKey[] = [
+      await jwk.create(publicEllipticCurveParameters),
+      await jwk.create(publicRsaParameters, { kid: "rsa-key" }),
+    ];
+
+    await expect(
+      (async () => {
+        jsonWebKeySet = await create(keys);
+      })(),
+    ).resolves.not.toThrow();
+
+    expect(jsonWebKeySet.keys).toHaveLength(2);
+
+    jsonWebKeySet.keys.forEach((jsonWebKey, i) => {
+      expect(jsonWebKey).toBeInstanceOf(JsonWebKey);
+      expect(jsonWebKey.parameters).toStrictEqual<JsonWebKeyParameters>(keys[i]!.parameters);
     });
+  });
 
-    it("should return a JSON Web Key Set from the provided JSON Web Keys.", async () => {
-      let jsonWebKeySet!: JsonWebKeySet;
+  it("should return a JSON Web Key Set from the provided JSON Web Key Set Parameters.", async () => {
+    let jsonWebKeySet!: JsonWebKeySet;
 
-      const keys: JsonWebKey[] = [
-        await jwk.create(publicEllipticCurveParameters, { kid: "ec-key" }),
-        await jwk.create(publicRsaParameters, { kid: "rsa-key" }),
-      ];
+    const parameters: JsonWebKeySetParameters = {
+      keys: [{ ...publicEllipticCurveParameters, kid: "ec-key" }, publicRsaParameters],
+    };
 
-      await expect(
-        (async () => {
-          jsonWebKeySet = await create(keys);
-        })(),
-      ).resolves.not.toThrow();
+    await expect(
+      (async () => {
+        jsonWebKeySet = await create(parameters);
+      })(),
+    ).resolves.not.toThrow();
 
-      expect(jsonWebKeySet.keys).toHaveLength(2);
+    expect(jsonWebKeySet.keys).toHaveLength(2);
 
-      jsonWebKeySet.keys.forEach((jsonWebKey, i) => {
-        expect(jsonWebKey).toBeInstanceOf(JsonWebKey);
-        expect(jsonWebKey.parameters).toStrictEqual<JsonWebKeyParameters>(keys[i]!.parameters);
-      });
-    });
-
-    it("should return a JSON Web Key Set from the provided JSON Web Key Set Parameters.", async () => {
-      let jsonWebKeySet!: JsonWebKeySet;
-
-      const parameters: JsonWebKeySetParameters = {
-        keys: [
-          { ...publicEllipticCurveParameters, kid: "ec-key" },
-          { ...publicRsaParameters, kid: "rsa-key" },
-        ],
-      };
-
-      await expect(
-        (async () => {
-          jsonWebKeySet = await create(parameters);
-        })(),
-      ).resolves.not.toThrow();
-
-      expect(jsonWebKeySet.keys).toHaveLength(2);
-
-      jsonWebKeySet.keys.forEach((jsonWebKey, i) => {
-        expect(jsonWebKey).toBeInstanceOf(JsonWebKey);
-        expect(jsonWebKey.parameters).toStrictEqual<JsonWebKeyParameters>(parameters.keys[i]!);
-      });
+    jsonWebKeySet.keys.forEach((jsonWebKey, i) => {
+      expect(jsonWebKey).toBeInstanceOf(JsonWebKey);
+      expect(jsonWebKey.parameters).toStrictEqual<JsonWebKeyParameters>(parameters.keys[i]!);
     });
   });
 });

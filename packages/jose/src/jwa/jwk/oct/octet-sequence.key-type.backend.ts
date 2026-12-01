@@ -82,6 +82,16 @@ export class OctetSequenceKeyTypeBackend extends KeyTypeBackend<OctetSequenceJso
   }
 
   /**
+   * Returns the JSON Web Key Thumbprint Parameters in lexicographic order.
+   *
+   * @param parameters JSON Web Key Parameters.
+   * @returns JSON Web Key Thumbprint Parameters.
+   */
+  public getThumbprintParameters(parameters: OctetSequenceJsonWebKeyParameters): OctetSequenceJsonWebKeyParameters {
+    return { k: parameters.k, kty: parameters.kty };
+  }
+
+  /**
    * Validates the provided JSON Web Key Parameters.
    *
    * @param parameters JSON Web Key Parameters.

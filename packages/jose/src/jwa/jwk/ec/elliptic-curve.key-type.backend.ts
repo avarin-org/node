@@ -94,6 +94,16 @@ export class EllipticCurveKeyTypeBackend extends KeyTypeBackend<EllipticCurveJso
   }
 
   /**
+   * Returns the JSON Web Key Thumbprint Parameters in lexicographic order.
+   *
+   * @param parameters JSON Web Key Parameters.
+   * @returns JSON Web Key Thumbprint Parameters.
+   */
+  protected getThumbprintParameters(parameters: EllipticCurveJsonWebKeyParameters): EllipticCurveJsonWebKeyParameters {
+    return { crv: parameters.crv, kty: parameters.kty, x: parameters.x, y: parameters.y };
+  }
+
+  /**
    * Validates the provided JSON Web Key Parameters.
    *
    * @param parameters JSON Web Key Parameters.

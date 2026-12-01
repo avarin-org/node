@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 import { URL } from "node:url";
 
+import { JSON } from "@avarin/primitives/json";
 import { Strings } from "@avarin/primitives/strings";
 
 import { InvalidJsonWebKeyError } from "../../errors/invalid-jsonwebkey.error.ts";
@@ -124,6 +126,21 @@ export abstract class KeyTypeBackend<T extends JsonWebKeyParameters = JsonWebKey
   public abstract getPrivateParameters(): string[];
 
   /**
+   * Calculates the JSON Web Key Thumbprint according to
+   * {@link https://www.rfc-editor.org/rfc/rfc7638.html|RFC 7638 JSON Web Key (JWK) Thumbprint}.
+   *
+   * @default hash sha-256
+   * @param parameters JSON Web Key Parameters.
+   * @param hash Hash function supported by OpenSSL used to generate the Thumbprint.
+   * @returns Generated Thumbprint.
+   */
+  public getThumbprint(parameters: T, hash = "sha-256"): Buffer {
+    return createHash(hash)
+      .update(JSON.stringify(this.getThumbprintParameters(parameters)), "utf8")
+      .digest();
+  }
+
+  /**
    * Validates the provided JSON Web Key Parameters.
    *
    * @param parameters JSON Web Key Parameters.
@@ -184,6 +201,14 @@ export abstract class KeyTypeBackend<T extends JsonWebKeyParameters = JsonWebKey
       );
     }
   }
+
+  /**
+   * Returns the JSON Web Key Thumbprint Parameters in lexicographic order.
+   *
+   * @param parameters JSON Web Key Parameters.
+   * @returns JSON Web Key Thumbprint Parameters.
+   */
+  protected abstract getThumbprintParameters(parameters: T): T;
 
   // #region Helper Methods
   private isUseAValidPublicKeyUse(use: unknown): use is PublicKeyUse {

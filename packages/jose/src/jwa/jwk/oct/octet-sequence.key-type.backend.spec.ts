@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import * as crypto from "node:crypto";
 import { KeyObject } from "node:crypto";
 import type { KeyObjectType } from "node:crypto";
 
@@ -10,6 +11,11 @@ import { JsonWebKey } from "../../../jwk/jsonwebkey.ts";
 import { KeyTypeBackend } from "../key-type.backend.ts";
 import type { OctetSequenceJsonWebKeyParameters } from "./octet-sequence.jsonwebkey.parameters.ts";
 import { OctetSequenceKeyTypeBackend } from "./octet-sequence.key-type.backend.ts";
+
+vi.mock(import("node:crypto"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, createHash: vi.fn(actual.createHash) };
+});
 
 const invalidGenerateOptions: any[] = [
   undefined,
@@ -62,10 +68,16 @@ const invalidKs: any[] = [
 describe("Octet Sequence Key Type Backend", () => {
   const backend = new OctetSequenceKeyTypeBackend();
 
+  let createHashSpy: Mock;
+
   const parameters: OctetSequenceJsonWebKeyParameters = {
     k: "qDM80igvja4Tg_tNsEuWDhl2bMM6_NgJEldFhIEuwqQ",
     kty: "oct",
   };
+
+  beforeEach(() => {
+    createHashSpy = vi.spyOn(crypto, "createHash");
+  });
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -144,6 +156,22 @@ describe("Octet Sequence Key Type Backend", () => {
   describe("getPrivateParameters()", () => {
     it("should return [].", () => {
       expect(backend.getPrivateParameters()).toStrictEqual<string[]>([]);
+    });
+  });
+
+  describe("getThumbprint()", () => {
+    it("should return the Thumbprint of the Octet Sequence JSON Web Key.", () => {
+      expect(backend.getThumbprint(parameters).toString("base64url")).toBe(
+        "vM7XT8f5s2ATReLbN47BWpPOuo7CTV1uv-zR8R9aOuk",
+      );
+
+      expect(createHashSpy).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("getThumbprintParameters()", () => {
+    it("should return the JSON Web Key Thumbprint Parameters of the provided Octet Sequence JSON Web Key.", async () => {
+      expect(backend.getThumbprintParameters(parameters)).toStrictEqual(parameters);
     });
   });
 

@@ -315,6 +315,20 @@ describe("Key Type Backend", () => {
     vi.useRealTimers();
   });
 
+  describe("getThumbprint()", () => {
+    it("should return the Thumbprint of the JSON Web Key.", () => {
+      backend["getThumbprintParameters"] = vi
+        .fn()
+        .mockReturnValueOnce({ e: parameters["e"], kty: parameters.kty, n: parameters["n"] });
+
+      expect(backend.getThumbprint(parameters).toString("base64url")).toBe(
+        "sZWnAKoPFHLrUDsrtFwNYrrgvwE9-EKr5LEvBpPbjpk",
+      );
+
+      Reflect.deleteProperty(backend, "getThumbprintParameters");
+    });
+  });
+
   describe("validate()", () => {
     it.each(invalidUses)('should throw when the provided JSON Web Key Parameter "use" is invalid.', (use) => {
       const error = new InvalidJsonWebKeyError('Invalid JSON Web Key Parameter "use".');

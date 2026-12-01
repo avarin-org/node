@@ -1,5 +1,4 @@
 import { Objects } from "@avarin/primitives/objects";
-import { Strings } from "@avarin/primitives/strings";
 
 import { InvalidJsonWebKeySetError } from "../../errors/invalid-jsonwebkeyset.error.ts";
 import { jwk } from "../../jwk/index.ts";
@@ -15,14 +14,11 @@ import { JsonWebKeySet } from "../jsonwebkeyset.ts";
  * @throws {InvalidJsonWebKeySetError} The provided JSON Web Keys contain duplicate entries.
  */
 function validateJsonWebKeys(keys: JsonWebKey[]): JsonWebKey[] {
-  if (
-    keys.length === 0 ||
-    keys.some((key) => !(key instanceof JsonWebKey) || !Strings.isNonEmpty(key.parameters.kid))
-  ) {
+  if (keys.length === 0 || keys.some((key) => !(key instanceof JsonWebKey))) {
     throw new InvalidJsonWebKeySetError("The provided JSON Web Keys is invalid.");
   }
 
-  const identifiers = keys.map((key) => key.parameters.kid!);
+  const identifiers = keys.map((key) => key.parameters.kid ?? key.getThumbprint().toString("base64url"));
 
   if (new Set(identifiers).size !== identifiers.length) {
     throw new InvalidJsonWebKeySetError("The use of duplicate JSON Web Keys is forbidden.");

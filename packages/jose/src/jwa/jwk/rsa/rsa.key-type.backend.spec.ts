@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import * as crypto from "node:crypto";
 import { KeyObject } from "node:crypto";
 import type { KeyObjectType } from "node:crypto";
 
@@ -10,6 +11,11 @@ import { JsonWebKey } from "../../../jwk/jsonwebkey.ts";
 import { KeyTypeBackend } from "../key-type.backend.ts";
 import type { RsaJsonWebKeyParameters } from "./rsa.jsonwebkey.parameters.ts";
 import { RsaKeyTypeBackend } from "./rsa.key-type.backend.ts";
+
+vi.mock(import("node:crypto"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, createHash: vi.fn(actual.createHash) };
+});
 
 const invalidGenerateOptions: any[] = [
   undefined,
@@ -116,6 +122,8 @@ const invalidQIs: any[] = [
 describe("RSA Key Type Backend", () => {
   const backend = new RsaKeyTypeBackend();
 
+  let createHashSpy: Mock;
+
   const publicParameters: RsaJsonWebKeyParameters = {
     e: "AQAB",
     kty: "RSA",
@@ -158,6 +166,10 @@ describe("RSA Key Type Backend", () => {
       "XaTWU4bdVN0GgktVLUDPLrSj533W1cOQZb_mm_7BFNrleelruT87bZhWPYQ979kl" +
       "6590ySgbH81pEM8FQW1JBATz0MYtUNZAt8N360vayE4",
   };
+
+  beforeEach(() => {
+    createHashSpy = vi.spyOn(crypto, "createHash");
+  });
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -268,6 +280,34 @@ describe("RSA Key Type Backend", () => {
   describe("getPrivateParameters()", () => {
     it('should return ["d", "p", "q", "dp", "dq", "qi"].', () => {
       expect(backend.getPrivateParameters()).toStrictEqual(["d", "p", "q", "dp", "dq", "qi"]);
+    });
+  });
+
+  describe("getThumbprint()", () => {
+    it("should return the Thumbprint of the Public RSA JSON Web Key.", () => {
+      expect(backend.getThumbprint(publicParameters).toString("base64url")).toBe(
+        "OLDDm37M8_sU1nFYsM4WKaWkLQbgHUMnw3qM2askkGU",
+      );
+
+      expect(createHashSpy).toHaveBeenCalledOnce();
+    });
+
+    it("should return the Thumbprint of the Private RSA JSON Web Key.", () => {
+      expect(backend.getThumbprint(privateParameters).toString("base64url")).toBe(
+        "OLDDm37M8_sU1nFYsM4WKaWkLQbgHUMnw3qM2askkGU",
+      );
+
+      expect(createHashSpy).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("getThumbprintParameters()", () => {
+    it("should return the JSON Web Key Thumbprint Parameters of the provided Public RSA JSON Web Key.", async () => {
+      expect(backend.getThumbprintParameters(publicParameters)).toStrictEqual(publicParameters);
+    });
+
+    it("should return the JSON Web Key Thumbprint Parameters of the provided Private RSA JSON Web Key.", async () => {
+      expect(backend.getThumbprintParameters(privateParameters)).toStrictEqual(publicParameters);
     });
   });
 

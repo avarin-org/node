@@ -160,6 +160,23 @@ describe("JSON Web Key", () => {
     });
   });
 
+  describe("getThumbprint()", () => {
+    it("should return the Thumbprint of the JSON Web Key.", () => {
+      const jsonWebKey = new JsonWebKey(parameters);
+      expect(jsonWebKey.getThumbprint().toString("base64url")).toBe("sZWnAKoPFHLrUDsrtFwNYrrgvwE9-EKr5LEvBpPbjpk");
+    });
+  });
+
+  describe("getThumbprintURI()", () => {
+    it("should return the Thumbprint URI of the JSON Web Key.", () => {
+      const jsonWebKey = new JsonWebKey(parameters);
+
+      expect(jsonWebKey.getThumbprintURI()).toBe(
+        "urn:ietf:params:oauth:jwk-thumbprint:sha-256:sZWnAKoPFHLrUDsrtFwNYrrgvwE9-EKr5LEvBpPbjpk",
+      );
+    });
+  });
+
   describe("toJSON()", () => {
     const jsonWebKey = new JsonWebKey(parameters);
 

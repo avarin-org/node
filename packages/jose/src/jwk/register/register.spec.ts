@@ -25,6 +25,9 @@ class CustomKeyTypeBackend extends KeyTypeBackend {
   public getPrivateParameters(): string[] {
     throw new Error("Method not implemented.");
   }
+  protected getThumbprintParameters(_parameters: JsonWebKeyParameters): JsonWebKeyParameters {
+    throw new Error("Method not implemented.");
+  }
 }
 
 class Custom2KeyTypeBackend extends KeyTypeBackend {
@@ -39,6 +42,9 @@ class Custom2KeyTypeBackend extends KeyTypeBackend {
     throw new Error("Method not implemented.");
   }
   public getPrivateParameters(): string[] {
+    throw new Error("Method not implemented.");
+  }
+  protected getThumbprintParameters(_parameters: JsonWebKeyParameters): JsonWebKeyParameters {
     throw new Error("Method not implemented.");
   }
 }
