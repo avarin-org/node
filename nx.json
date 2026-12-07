@@ -83,7 +83,7 @@
     },
     "groups": {
       "miscellaneous": {
-        "projects": ["jose", "primitives"],
+        "projects": ["dependency-injection", "jose", "primitives"],
         "projectsRelationship": "independent"
       }
     },

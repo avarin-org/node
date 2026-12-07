@@ -22,6 +22,7 @@
     "import/no-default-export": "allow",
     "import/no-named-export": "allow",
     "import/no-nodejs-modules": "allow",
+    "import/no-unassigned-import": ["error", { "allow": ["reflect-metadata"] }],
     "import/prefer-default-export": "allow",
     "import/no-relative-parent-imports": "allow",
     "init-declarations": "allow",

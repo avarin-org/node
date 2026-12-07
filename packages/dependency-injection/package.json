@@ -1,0 +1,39 @@
+{
+  "name": "@avarin/dependency-injection",
+  "version": "0.0.0",
+  "description": "Dependency Injection Container for Avarin.",
+  "keywords": [
+    "container",
+    "control",
+    "dependency",
+    "injection",
+    "inversion"
+  ],
+  "homepage": "https://github.com/avarin-org/node/tree/main/packages/dependency-injection#readme",
+  "bugs": {
+    "url": "https://github.com/avarin-org/node/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Revensky",
+    "url": "https://github.com/revensky"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/avarin-org/node.git",
+    "directory": "packages/dependency-injection"
+  },
+  "files": [
+    "dist",
+    "!**/*.tsbuildinfo"
+  ],
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@avarin/primitives": "workspace:*",
+    "@swc/helpers": "~0.5.18",
+    "reflect-metadata": "^0.2.2"
+  }
+}
