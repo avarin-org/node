@@ -19,11 +19,15 @@
     "vitest.config.mts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",
+    "src/**/*.stub.ts",
     "src/**/*.test.tsx",
     "src/**/*.spec.tsx",
+    "src/**/*.stub.tsx",
     "src/**/*.test.js",
     "src/**/*.spec.js",
+    "src/**/*.stub.js",
     "src/**/*.test.jsx",
-    "src/**/*.spec.jsx"
+    "src/**/*.spec.jsx",
+    "src/**/*.stub.jsx"
   ]
 }

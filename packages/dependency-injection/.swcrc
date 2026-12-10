@@ -20,6 +20,7 @@
   "sourceMaps": false,
   "exclude": [
     "jest.config.[ct]s",
+    ".*\\.stub.tsx?$",
     ".*\\.spec.tsx?$",
     ".*\\.test.tsx?$",
     "./src/jest-setup.ts$",

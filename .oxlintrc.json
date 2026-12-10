@@ -70,6 +70,7 @@
     ],
     "typescript/no-empty-object-type": "error",
     "typescript/no-import-type-side-effects": "error",
+    "typescript/no-inferrable-types": "allow",
     "typescript/no-non-null-assertion": "allow",
     "typescript/no-unnecessary-condition": "allow",
     "typescript/no-unnecessary-type-parameters": "allow",
@@ -99,6 +100,7 @@
     "vitest/no-hooks": "allow",
     "vitest/no-importing-vitest-globals": "allow",
     "vitest/prefer-called-times": "allow",
+    "vitest/prefer-describe-function-title": "allow",
     "vitest/prefer-expect-assertions": "allow",
     "vitest/prefer-importing-vitest-globals": "allow",
     "vitest/prefer-lowercase-title": "allow",
@@ -131,6 +133,7 @@
         "vitest": "readonly"
       },
       "rules": {
+        "func-style": "allow",
         "import/no-namespace": "allow",
         "max-classes-per-file": "allow",
         "no-magic-numbers": "allow",
@@ -139,13 +142,16 @@
         "require-await": "allow",
         "typescript/dot-notation": "allow",
         "typescript/explicit-function-return-type": "allow",
+        "typescript/no-confusing-void-expression": "allow",
         "typescript/no-explicit-any": "allow",
+        "typescript/no-extraneous-class": "allow",
         "typescript/no-unsafe-argument": "allow",
         "typescript/no-unsafe-assignment": "allow",
         "typescript/no-unsafe-enum-assignment": "allow",
         "typescript/no-unsafe-return": "allow",
         "typescript/no-unsafe-type-assertion": "allow",
-        "typescript/require-await": "allow"
+        "typescript/require-await": "allow",
+        "unicorn/consistent-function-scoping": "allow"
       }
     }
   ],
