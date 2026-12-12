@@ -12,7 +12,8 @@
     },
     "keepClassNames": true,
     "externalHelpers": true,
-    "loose": true
+    "loose": true,
+    "rewriteRelativeImportExtensions": true
   },
   "module": {
     "type": "es6"
