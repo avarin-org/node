@@ -58,7 +58,8 @@
     "nx-release-publish": {
       "options": {
         "access": "public"
-      }
+      },
+      "parallelism": false
     },
     "test": {
       "dependsOn": ["^build"]
