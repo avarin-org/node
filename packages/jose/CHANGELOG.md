@@ -1,3 +1,13 @@
+## 0.1.2 (2026-12-12)
+
+### 🩹 Fixes
+
+- **jose:** fix import extensions to ts in source files ([9d37c19](https://github.com/avarin-org/node/commit/9d37c19))
+
+### 🧱 Updated Dependencies
+
+- Updated primitives to 0.1.2
+
 ## 0.1.1 (2026-12-10)
 
 ### 🧱 Updated Dependencies

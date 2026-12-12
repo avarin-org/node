@@ -1,3 +1,9 @@
+## 0.1.2 (2026-12-12)
+
+### 🚀 Features
+
+- **primitives:** add json check method and fix build import extension rewrite ([a0d2714](https://github.com/avarin-org/node/commit/a0d2714))
+
 ## 0.1.1 (2026-12-10)
 
 This was a version bump only for primitives to align it with other projects, there were no code changes.

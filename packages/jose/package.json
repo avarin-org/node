@@ -1,6 +1,6 @@
 {
   "name": "@avarin/jose",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Implementation of the works of the JOSE Work Group.",
   "keywords": [
     "algorithm",
