@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 
 import { InvalidJsonWebKeyError } from "../../../errors/invalid-jsonwebkey.error.ts";
 import { InvalidJsonWebSignatureError } from "../../../errors/invalid-jsonwebsignature.error.ts";
-import { JsonWebKey } from "../../../jwk/jsonwebkey.js";
+import { JsonWebKey } from "../../../jwk/jsonwebkey.ts";
 import type { AlgorithmKeyPairJsonWebKeyParameters } from "../../jwk/akp/algorithm-key-pair.jsonwebkey.parameters.ts";
 import type { DigitalSignatureAlgorithm } from "../digital-signature-algorithm.type.ts";
 import { DigitalSignatureBackend } from "../digital-signature.backend.ts";
