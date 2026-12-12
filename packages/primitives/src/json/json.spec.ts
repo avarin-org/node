@@ -4,6 +4,47 @@ import { describe, expect, it } from "vitest";
 
 import { JSON } from "./json.ts";
 
+const invalidJsonData: any[] = [
+  undefined,
+  1n,
+  Symbol("a"),
+  Buffer,
+  () => 1,
+  { data: undefined },
+  { data: 1n },
+  { data: Symbol("a") },
+  { data: Buffer },
+  { data: () => 1 },
+  [undefined],
+  [1n],
+  [Symbol("a")],
+  [Buffer],
+  [() => 1],
+];
+
+const validJsonData: JSON[] = [
+  null,
+  true,
+  1,
+  1.2,
+  "a",
+  [],
+  Buffer.alloc(0),
+  {},
+  [null, true, 1, 1.2, "a", [], Buffer.alloc(0), {}],
+  { a: null, b: true, c: 1, d: 1.2, e: "a", f: [], g: Buffer.alloc(0), h: {} },
+];
+
+describe("check()", () => {
+  it.each(invalidJsonData)("should return false when the provided data is not a valid JSON element.", (data) => {
+    expect(JSON.check(data)).toBe(false);
+  });
+
+  it.each(validJsonData)("should return true when the provided data is a valid JSON element.", (data) => {
+    expect(JSON.check(data)).toBe(true);
+  });
+});
+
 describe("parse()", () => {
   it("should parse a safe json object as usual.", () => {
     interface Type {

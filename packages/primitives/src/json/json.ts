@@ -1,3 +1,5 @@
+import { Objects } from "../objects/objects.ts";
+
 // oxlint-disable-next-line no-redeclare
 export type JSON =
   | string
@@ -28,6 +30,31 @@ export namespace JSON {
     }
 
     return typeof reviver === "function" ? reviver(key, value) : value;
+  }
+
+  /**
+   * Checks if the provided data is a valid JSON element.
+   *
+   * @param data Data to be checked.
+   * @returns Whether or not the provided data is a valid JSON element.
+   */
+  export function check(data: unknown): data is JSON {
+    if (data === null || typeof data === "boolean" || typeof data === "number" || typeof data === "string") {
+      return true;
+    }
+
+    if (Array.isArray(data)) {
+      return data.every((item) => check(item));
+    }
+
+    if (typeof data === "object") {
+      return (
+        ("toJSON" in data && typeof data.toJSON === "function") ||
+        (Objects.isPlain(data) && Object.values(data).every((item) => check(item)))
+      );
+    }
+
+    return false;
   }
 
   /**
