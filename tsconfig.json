@@ -4,13 +4,16 @@
   "files": [],
   "references": [
     {
-      "path": "./packages/primitives"
+      "path": "./packages/dependency-injection"
+    },
+    {
+      "path": "./packages/guarani"
     },
     {
       "path": "./packages/jose"
     },
     {
-      "path": "./packages/dependency-injection"
+      "path": "./packages/primitives"
     }
   ]
 }

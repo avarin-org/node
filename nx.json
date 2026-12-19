@@ -86,6 +86,10 @@
       "miscellaneous": {
         "projects": ["dependency-injection", "jose", "primitives"],
         "projectsRelationship": "independent"
+      },
+      "guarani": {
+        "projects": ["guarani"],
+        "projectsRelationship": "fixed"
       }
     },
     "version": {

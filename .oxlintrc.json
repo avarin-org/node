@@ -151,6 +151,7 @@
         "typescript/no-unsafe-return": "allow",
         "typescript/no-unsafe-type-assertion": "allow",
         "typescript/require-await": "allow",
+        "typescript/unbound-method": "allow",
         "unicorn/consistent-function-scoping": "allow"
       }
     }

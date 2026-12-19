@@ -175,6 +175,9 @@ importers:
       '@commitlint/types':
         specifier: ^21.2.3
         version: 21.2.3
+      '@golevelup/ts-vitest':
+        specifier: ^4.0.1
+        version: 4.0.1(vitest@5.0.5)
       '@nx/js':
         specifier: 24.0.6
         version: 24.0.6(@babel/traverse@7.29.14(supports-color@7.2.0))(@swc/cli@0.8.2(@swc/core@1.15.47(@swc/helpers@0.5.24))(supports-color@7.2.0))(@swc/core@1.15.47(@swc/helpers@0.5.24))(nx@24.0.6(@swc/core@1.15.47(@swc/helpers@0.5.24)))(supports-color@7.2.0)(verdaccio@6.11.1(bare-buffer@3.7.1)(supports-color@7.2.0)(typanion@3.14.0))
@@ -244,12 +247,24 @@ importers:
       vitest:
         specifier: ~5.0.1
         version: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.0))
-      vitest-mock-extended:
-        specifier: ^6.0.1
-        version: 6.0.1(typescript@6.0.3)(vitest@5.0.5)
 
   packages/dependency-injection:
     dependencies:
+      '@avarin/primitives':
+        specifier: workspace:*
+        version: link:../primitives
+      '@swc/helpers':
+        specifier: ~0.5.18
+        version: 0.5.24
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+
+  packages/guarani:
+    dependencies:
+      '@avarin/dependency-injection':
+        specifier: workspace:*
+        version: link:../dependency-injection
       '@avarin/primitives':
         specifier: workspace:*
         version: link:../primitives
@@ -977,6 +992,11 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@golevelup/ts-vitest@4.0.1':
+    resolution: {integrity: sha512-Goch9LEndGfd6PxRgB3XiE6M3j7xd1uKRTZjjK+PIOZ+4okSiugwl8qlqkIP7jRMKj9rO2wVBIZlcfKLhvyJhQ==}
+    peerDependencies:
+      vitest: '>=2.0.0'
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4297,14 +4317,6 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4'
 
-  ts-essentials@10.2.1:
-    resolution: {integrity: sha512-+Id1fRkuir+CsgK2x04/icS2b4V1hQmq7ObzIrDjhN0ozfRYivnP7aaKMVJfLApQm0trjR39A6NIMVchiB9Erw==}
-    peerDependencies:
-      typescript: '>=4.5.0'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
   tsconfig-paths@4.2.0:
     resolution: {integrity: sha512-NoZ4roiN7LnbKn9QqE1amc9DJfzvZXxF4xDavcOWt1BPkdx+m+0gJuPM+S0vCe7zTJMYUP0R8pO2XMr+Y8oLIg==}
     engines: {node: '>=6'}
@@ -4526,12 +4538,6 @@ packages:
         optional: true
       yaml:
         optional: true
-
-  vitest-mock-extended@6.0.1:
-    resolution: {integrity: sha512-tsyqBqOascdCkcWTA7YvDKRmk4KPhvpY0FyfbO+bCSPrbRwfsHbw7O4VcpL9kODlrW2o4qahNNjEchoW4FrwRw==}
-    peerDependencies:
-      typescript: 3.x || 4.x || 5.x || 6.x || 7.x
-      vitest: '>=4.0.0'
 
   vitest@5.0.5:
     resolution: {integrity: sha512-cPODOMF8YnkiiYtDdHo6n4wWmBrOBBbOIYH2d33M4l3CdNn72h+qMmO6uXffUN6A5AZFXNND/d+krS9mgkXRfg==}
@@ -5630,6 +5636,10 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@golevelup/ts-vitest@4.0.1(vitest@5.0.5)':
+    dependencies:
+      vitest: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.0))
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -9035,10 +9045,6 @@ snapshots:
     dependencies:
       typescript: 6.0.3
 
-  ts-essentials@10.2.1(typescript@6.0.3):
-    optionalDependencies:
-      typescript: 6.0.3
-
   tsconfig-paths@4.2.0:
     dependencies:
       json5: 2.2.3
@@ -9238,12 +9244,6 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.7.0
       yaml: 2.9.0
-
-  vitest-mock-extended@6.0.1(typescript@6.0.3)(vitest@5.0.5):
-    dependencies:
-      ts-essentials: 10.2.1(typescript@6.0.3)
-      typescript: 6.0.3
-      vitest: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.0))
 
   vitest@5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(@vitest/ui@5.0.5)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.0)):
     dependencies:

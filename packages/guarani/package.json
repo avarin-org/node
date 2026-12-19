@@ -1,0 +1,50 @@
+{
+  "name": "@avarin/guarani",
+  "version": "0.0.0",
+  "description": "OAuth 2.0, OpenID Connect and User-Managed Access 2.0 Identity Provider.",
+  "keywords": [
+    "authentication",
+    "authn",
+    "authorization",
+    "authz",
+    "connect",
+    "guarani",
+    "identity",
+    "oauth",
+    "oauth2",
+    "oidc",
+    "openid",
+    "provider",
+    "server",
+    "uma",
+    "uma2"
+  ],
+  "homepage": "https://github.com/avarin-org/node/tree/main/packages/guarani#readme",
+  "bugs": {
+    "url": "https://github.com/avarin-org/node/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Revensky",
+    "url": "https://github.com/revensky"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/avarin-org/node.git",
+    "directory": "packages/guarani"
+  },
+  "files": [
+    "dist",
+    "!**/*.tsbuildinfo"
+  ],
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@avarin/dependency-injection": "workspace:*",
+    "@avarin/primitives": "workspace:*",
+    "@swc/helpers": "~0.5.18",
+    "reflect-metadata": "^0.2.2"
+  }
+}
