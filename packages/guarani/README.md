@@ -4,4 +4,8 @@ Implementation of an OpenID Connect Identity Provider to provide Authorization a
 
 ## Integrations
 
-This library is an implementation of the OpenID Connect Identity Provider in NodeJS + Typescript. It allows integration with various Web Frameworks of the NodeJS ecosystem by creating an Http Adapter for the Framework. It also allows extending the functionality of the Identity Provider via plugins.
+This library is an implementation of an OpenID Connect Identity Provider in NodeJS + Typescript. It allows integration with various Web Frameworks of the NodeJS ecosystem via creation of an Http Adapter for the respective Framework. An abstract Identity Provider is provided by default, though it does not interface any Web Server directly.
+
+## Protocols implemented
+
+- [ ] [RFC 6749: The OAuth 2.0 Authorization Framework](https://www.rfc-editor.org/info/rfc6749/)
