@@ -265,6 +265,9 @@ importers:
       '@avarin/dependency-injection':
         specifier: workspace:*
         version: link:../dependency-injection
+      '@avarin/jose':
+        specifier: workspace:*
+        version: link:../jose
       '@avarin/primitives':
         specifier: workspace:*
         version: link:../primitives
